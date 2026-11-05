@@ -17,19 +17,19 @@ byte pinesColumnas[COLUMNAS] = {10, 11, 12, 13};
 
 static Keypad teclado = Keypad(makeKeymap(teclas), pinesFilas, pinesColumnas, FILAS, COLUMNAS);
 
-// --- CONFIGURACIÓN DE LOS 4 PULSADORES ---
-const uint8_t PIN_P1   = 2;
-const uint8_t PIN_P2   = 3;
-const uint8_t PIN_P3   = 4;
-const uint8_t PIN_PEXT = 5;
+// --- CONFIGURACIÓN DE LOS 2 PULSADORES FÍSICOS ---
+// Pines 2 y 3 liberados (Pin 3 asignado al Buzzer pasivo)
+const uint8_t PIN_ACCION   = 4; // Botón Acción (Iniciar / OK / +$500)
+const uint8_t PIN_CANCELAR = 5; // Botón Salir / Devolución
 
-const uint8_t pinesBotones[4] = {PIN_P1, PIN_P2, PIN_P3, PIN_PEXT};
-static uint8_t estadosEstables[4] = {HIGH, HIGH, HIGH, HIGH};
-static uint8_t ultimasLecturas[4] = {HIGH, HIGH, HIGH, HIGH};
-static unsigned long ultimoCambio[4] = {0, 0, 0, 0};
+const uint8_t CANT_BOTONES = 2;
+const uint8_t pinesBotones[CANT_BOTONES] = {PIN_ACCION, PIN_CANCELAR};
+static uint8_t estadosEstables[CANT_BOTONES] = {HIGH, HIGH};
+static uint8_t ultimasLecturas[CANT_BOTONES] = {HIGH, HIGH};
+static unsigned long ultimoCambio[CANT_BOTONES] = {0, 0};
 
 void iniciarEntradas() {
-  for (uint8_t i = 0; i < 4; i++) {
+  for (uint8_t i = 0; i < CANT_BOTONES; i++) {
     pinMode(pinesBotones[i], INPUT_PULLUP);
     estadosEstables[i] = HIGH;
     ultimasLecturas[i] = HIGH;
@@ -43,7 +43,7 @@ char leerTeclado() {
 }
 
 Boton leerPulsador() {
-  for (uint8_t idx = 0; idx < 4; idx++) {
+  for (uint8_t idx = 0; idx < CANT_BOTONES; idx++) {
     uint8_t lectura = digitalRead(pinesBotones[idx]);
     
     if (lectura != ultimasLecturas[idx]) {
@@ -55,10 +55,8 @@ Boton leerPulsador() {
       estadosEstables[idx] = lectura;
       if (lectura == LOW) {
         switch (idx) {
-          case 0: return BOTON_P1;
-          case 1: return BOTON_P2;
-          case 2: return BOTON_P3;
-          case 3: return BOTON_PEXT;
+          case 0: return BOTON_ACCION;
+          case 1: return BOTON_CANCELAR;
           default: return BOTON_NINGUNO;
         }
       }
@@ -66,4 +64,3 @@ Boton leerPulsador() {
   }
   return BOTON_NINGUNO;
 }
-

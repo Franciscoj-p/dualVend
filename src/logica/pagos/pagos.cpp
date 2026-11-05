@@ -1,5 +1,6 @@
 #include "pagos.h"
 #include "herramientas/pantalla.h"
+#include "herramientas/sonido.h"
 
 // Variables internas del estado de cobro
 static uint32_t totalACobrar = 0;
@@ -22,10 +23,6 @@ uint32_t obtenerSaldoIngresado() {
   return saldoIngresado;
 }
 
-// ==============================================================================
-// [PLACEHOLDER 1: PANTALLA DE PAGOS (LCD 20x4)]
-// Responsable: Integrante de Pagos
-// ==============================================================================
 static void dibujarPantallaPagos() {
   if (!pantallaSucia) return;
   pantallaSucia = false;
@@ -38,25 +35,24 @@ static void dibujarPantallaPagos() {
   snprintf(linea1, sizeof(linea1), "=== ZONA DE COBRO ===");
   snprintf(linea2, sizeof(linea2), "Total:   $%7lu", (unsigned long)totalACobrar);
   snprintf(linea3, sizeof(linea3), "Ingreso: $%7lu", (unsigned long)saldoIngresado);
-  snprintf(linea4, sizeof(linea4), "P1:+$500    P3:Pagar");
+  snprintf(linea4, sizeof(linea4), "Boton: +$500 / Pagar");
 
   mostrarLineas(linea1, linea2, linea3, linea4);
 }
 
-// ==============================================================================
-// [PLACEHOLDER 2: LÓGICA DE COBRO Y ENTRADA DE DINERO]
-// ==============================================================================
 ResultadoPago procesarPago(Boton boton, char tecla) {
-  // Simulación con pulsador P1 o tecla '1' (+ $500)
-  if (boton == BOTON_P1 || tecla == '1') {
+  // Simulación con pulsador de Acción física o tecla '1' (+ $500)
+  if (boton == BOTON_ACCION || tecla == '1') {
     saldoIngresado += 500;
+    sonarMoneda();
     pantallaSucia = true;
     Serial.print(F("[PAGOS] Moneda ingresada: +$500. Saldo actual: $"));
     Serial.println(saldoIngresado);
   }
 
-  // Simulación: Si el saldo cubre el valor o si presiona P3 para forzar aprobación
-  if (saldoIngresado >= totalACobrar || boton == BOTON_P3) {
+  // Si el saldo cubre el valor de la compra
+  if (saldoIngresado >= totalACobrar) {
+    sonarAceptado();
     Serial.println(F("[PAGOS] Cobro completado con exito!"));
     mostrarMensajeTemporal("   PAGO EXITOSO!    ", "  Despachando orden ", 1500, "Espere en bandeja...", "Gracias x su compra ");
     return PAGO_EXITOSO;

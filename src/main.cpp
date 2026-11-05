@@ -3,6 +3,7 @@
 #include "datos/inventario.h"
 #include "herramientas/pantalla.h"
 #include "herramientas/entrada.h"
+#include "herramientas/sonido.h"
 #include "logica/seleccion/seleccion.h"
 #include "logica/pagos/pagos.h"
 #include "solidos/solidos.h"
@@ -27,8 +28,9 @@ static void ejecutarEntregaProductos() {
       }
     }
   }
-  // Una vez entregado todo, se descuenta del inventario y se despide
+  // Una vez entregado todo, se descuenta del inventario y se despide con melodía
   descontarStockVendido();
+  sonarEntrega();
   mostrarMensajeTemporal("====================", "   MUCHAS GRACIAS   ", 1800, "  POR SU COMPRA!    ", "====================");
 }
 
@@ -38,6 +40,7 @@ void setup() {
   // Inicialización de hardware compartido
   iniciarPantalla();
   iniciarEntradas();
+  iniciarSonido();
 
   // Inicialización de datos e inventario
   iniciarInventario();
@@ -48,7 +51,7 @@ void setup() {
 
   modoActual = MODO_BIENVENIDA;
   pantallaBienvenidaLista = false;
-  Serial.println(F("[SISTEMA] DualVend listo para operar con LCD 20x4"));
+  Serial.println(F("[SISTEMA] DualVend listo para operar con LCD 20x4 y Buzzer en Pin 3"));
 }
 
 void loop() {
@@ -56,10 +59,11 @@ void loop() {
   Boton boton = leerPulsador();
   char tecla = leerTeclado();
 
-  // 2. BOTÓN DE CANCELACIÓN GLOBAL (PEXT)
-  if (boton == BOTON_PEXT) {
+  // 2. BOTÓN DE CANCELACIÓN GLOBAL (Pin 5)
+  if (boton == BOTON_CANCELAR) {
     if (modoActual != MODO_BIENVENIDA) {
-      Serial.println(F("[PEXT] Operacion cancelada por el usuario"));
+      sonarError();
+      Serial.println(F("[CANCEL] Operacion cancelada por el usuario"));
       mostrarMensajeTemporal(" OPERACION CANCEL.  ", " Devolviendo saldo  ", 1500, " Retire su dinero   ", " Vuelva a intentar  ");
       vaciarCarrito();
       modoActual = MODO_BIENVENIDA;
@@ -77,10 +81,11 @@ void loop() {
         mostrarLineas("********************",
                       "    DUALVEND 2.0    ",
                       "  Snacks & Bebidas  ",
-                      " P1: Iniciar Compra ");
+                      " [OK] Iniciar Compra");
         pantallaBienvenidaLista = true;
       }
-      if (boton == BOTON_P1) {
+      if (boton == BOTON_ACCION) {
+        sonarAceptado();
         vaciarCarrito();
         iniciarSeleccion();
         modoActual = MODO_SELECCION;

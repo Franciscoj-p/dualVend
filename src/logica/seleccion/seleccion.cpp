@@ -1,5 +1,6 @@
 #include "seleccion.h"
 #include "herramientas/pantalla.h"
+#include "herramientas/sonido.h"
 #include "datos/inventario.h"
 
 // Submodos internos de la experiencia de selección
@@ -43,12 +44,12 @@ static void dibujarPantallaSeleccion() {
   if (submodo == SUBMODO_CATALOGO) {
     Producto* p = obtenerProductoPorIndice(indiceActual);
     
-    // Fila 0: Código y Nombre del producto (hasta 11 letras sin cortarse)
+    // Fila 0: Código y Nombre del producto
     snprintf(linea1, sizeof(linea1), "Cod:[%-2s] %-11s", 
              bufferCodigo, 
              p ? p->nombre : "???");
 
-    // Fila 1: Precio unitario completo (sin recortes de columnas)
+    // Fila 1: Precio unitario
     snprintf(linea2, sizeof(linea2), "Precio:  $%lu", 
              p ? (unsigned long)p->precio : 0UL);
 
@@ -57,8 +58,8 @@ static void dibujarPantallaSeleccion() {
              obtenerStockDisponible(indiceActual),
              p ? p->enCarrito : 0);
 
-    // Fila 3: Botones de ayuda para el usuario
-    snprintf(linea4, sizeof(linea4), "P1:Ant P2:Sig P3:Add");
+    // Fila 3: Instrucciones en pantalla
+    snprintf(linea4, sizeof(linea4), "A:Ant B:Sig   OK:Add");
 
     mostrarLineas(linea1, linea2, linea3, linea4);
   } 
@@ -66,7 +67,7 @@ static void dibujarPantallaSeleccion() {
     snprintf(linea1, sizeof(linea1), "=== TU CARRITO ===");
     snprintf(linea2, sizeof(linea2), "Items: %-2u unidades", calcularCantidadTotalCarrito());
     snprintf(linea3, sizeof(linea3), "Total: $%7lu", (unsigned long)calcularTotalCarrito());
-    snprintf(linea4, sizeof(linea4), "P1:+Otro    P3:Pagar");
+    snprintf(linea4, sizeof(linea4), "A:+Otro     OK:Pagar");
 
     mostrarLineas(linea1, linea2, linea3, linea4);
   }
@@ -75,8 +76,9 @@ static void dibujarPantallaSeleccion() {
 ResultadoSeleccion procesarSeleccion(Boton boton, char tecla) {
   // 1. Manejo en modo CATÁLOGO
   if (submodo == SUBMODO_CATALOGO) {
-    // A. Marcación numérica en teclado matricial
+    // A. Marcación numérica en teclado matricial ('0'..'9')
     if (tecla >= '0' && tecla <= '9') {
+      sonarClick();
       if (posBuffer == 0) {
         bufferCodigo[0] = tecla;
         bufferCodigo[1] = '-';
@@ -89,25 +91,17 @@ ResultadoSeleccion procesarSeleccion(Boton boton, char tecla) {
         int8_t encontrado = buscarIndicePorCodigo(bufferCodigo);
         if (encontrado >= 0) {
           indiceActual = (uint8_t)encontrado;
+          sonarClick();
         } else {
-          // Si el código no existe, restaurar el código actual
+          sonarError();
           sincronizarCodigoConIndice();
         }
         pantallaSucia = true;
       }
     } 
-    else if (tecla == '*') {
-      // '*' cancela o resetea el código tecleado
-      sincronizarCodigoConIndice();
-      pantallaSucia = true;
-    } 
-    else if (tecla == '#') {
-      // '#' equivale a presionar P3 (confirmar)
-      boton = BOTON_P3;
-    }
-
-    // B. Navegación con pulsadores P1 y P2
-    if (boton == BOTON_P1) {
+    // B. Teclas A (Anterior), B (Siguiente), C (Borrar/Reset)
+    else if (tecla == 'A') {
+      sonarClick();
       if (indiceActual == 0) {
         indiceActual = obtenerTotalProductos() - 1;
       } else {
@@ -116,20 +110,29 @@ ResultadoSeleccion procesarSeleccion(Boton boton, char tecla) {
       sincronizarCodigoConIndice();
       pantallaSucia = true;
     } 
-    else if (boton == BOTON_P2) {
+    else if (tecla == 'B') {
+      sonarClick();
       indiceActual = (indiceActual + 1) % obtenerTotalProductos();
       sincronizarCodigoConIndice();
       pantallaSucia = true;
     } 
-    // C. Confirmar producto con P3
-    else if (boton == BOTON_P3) {
+    else if (tecla == 'C' || tecla == '*') {
+      sonarClick();
+      sincronizarCodigoConIndice();
+      pantallaSucia = true;
+    }
+
+    // C. Botón Físico de Acción (OK / Confirmar / Add)
+    if (boton == BOTON_ACCION) {
       if (agregarAlCarrito(indiceActual)) {
+        sonarAceptado();
         Producto* p = obtenerProductoPorIndice(indiceActual);
         char msg[21];
         snprintf(msg, sizeof(msg), "+1 %s", p ? p->nombre : "");
         mostrarMensajeTemporal(" Producto Agregado! ", msg, 1200, "Agregado a tu pedido", "Espere un momento...");
         submodo = SUBMODO_PREGUNTA_CARRITO;
       } else {
+        sonarError();
         mostrarMensajeTemporal("  SIN STOCK DISP!   ", "  Elija otro item   ", 1500, "No quedan disponibles", "");
       }
       pantallaSucia = true;
@@ -137,14 +140,14 @@ ResultadoSeleccion procesarSeleccion(Boton boton, char tecla) {
   }
   // 2. Manejo en modo PREGUNTA CARRITO
   else if (submodo == SUBMODO_PREGUNTA_CARRITO) {
-    if (boton == BOTON_P1) {
-      // Volver al catálogo para pedir otro producto
+    if (tecla == 'A' || tecla == 'B') {
+      sonarClick();
       submodo = SUBMODO_CATALOGO;
       sincronizarCodigoConIndice();
       pantallaSucia = true;
     } 
-    else if (boton == BOTON_P3 || tecla == '#') {
-      // Pedido confirmado, entregar control al director para pasar a Cobro
+    else if (boton == BOTON_ACCION) {
+      sonarAceptado();
       return SELECCION_LISTO_IR_A_PAGOS;
     }
   }

@@ -3,13 +3,16 @@
 
 #include <Arduino.h>
 
-// Pulsadores físicos del sistema
+// Pulsadores físicos del sistema (simplificado a 2 botones físicos)
 enum Boton {
   BOTON_NINGUNO = 0,
-  BOTON_P1,          // Pulsador 1 (Acción primaria / Iniciar / Anterior / Agregar otro)
-  BOTON_P2,          // Pulsador 2 (Siguiente)
-  BOTON_P3,          // Pulsador 3 (Confirmar producto / Ir a Pagar)
-  BOTON_PEXT         // Pulsador externo (Cancelar / Abortar en cualquier momento)
+  BOTON_ACCION,      // Pulsador de Acción general (Pin 4): Iniciar / OK / Confirmar / +$500
+  BOTON_CANCELAR,    // Pulsador de Cancelación (Pin 5): Abortar / Salir / Devolución de saldo
+
+  // Alias para mantener compatibilidad
+  BOTON_P1 = BOTON_ACCION,
+  BOTON_P3 = BOTON_ACCION,
+  BOTON_PEXT = BOTON_CANCELAR
 };
 
 // Estados generales de la máquina de estados finitos (FSM en main.cpp)

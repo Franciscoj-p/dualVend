@@ -27,17 +27,17 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
     - **SDA:** Pin analógico **A4** (Arduino Uno).
     - **SCL:** Pin analógico **A5** (Arduino Uno).
 
-### 1.3. Dispositivos de Entrada (Pulsadores Frontales y Botón de Cancelación)
-- **Componente:** 4 Pulsadores táctiles momentáneos (Normalmente Abiertos / Push Buttons).
-- **Configuración eléctrica:** Conexión con resistencia pull-up interna (`INPUT_PULLUP`).
-  - No requiere resistencias externas adicionales.
-  - Un terminal del pulsador va al pin de Arduino; el terminal opuesto va directamente a GND.
-  - Al pulsar, el nivel lógico pasa a `LOW` (0V).
-- **Mapeo de pines actual:**
-  - **P1 (Iniciar / Anterior / Agregar otro producto):** Pin Digital **2**.
-  - **P2 (Siguiente producto):** Pin Digital **3**.
-  - **P3 (Confirmar producto / Ir a Pagar):** Pin Digital **4**.
-  - **Pext (Pulsador externo de Cancelación / Aborto general):** Pin Digital **5**.
+### 1.3. Dispositivos de Entrada Físicos y Buzzer
+- **Pulsadores (2 físicos con `INPUT_PULLUP` a GND):**
+  - **Pin 4 (Acción / OK / +$500):**
+    - En bienvenida: Iniciar compra.
+    - En catálogo: Confirmar producto / Agregar a carrito.
+    - En cobro: Simular ingreso de moneda (+$500).
+  - **Pin 5 (Cancelar / Abortar):** Cancelación global y devolución en cualquier momento.
+- **Buzzer Pasivo:**
+  - **Pin 3 (PWM / `tone()`):** Genera retroalimentación sonora interactiva (clicks de tecla, confirmación, monedas, errores y melodía de entrega). Terminal positivo al pin 3, terminal negativo a GND.
+- **Pines liberados:**
+  - **Pin 2:** Libre para interrupciones / caudalímetro futuro.
 
 ---
 
@@ -77,11 +77,12 @@ Para marcación directa del código de 2 dígitos de cada producto (ej. "01", "0
 | **0 (RX)** | Programación / Monitor Serie | Comunicación Serial inter-módulos |
 | **1 (TX)** | Programación / Monitor Serie | Comunicación Serial inter-módulos |
 | **2 (INT0)** | *Libre* | Señal de pulsos del caudalímetro (Líquidos) |
-| **3** | Pulsador P1 | Alternativa: Salida control Motor 1 / PWM |
-| **4** | Pulsador P2 | Alternativa: Salida control Motor 2 |
-| **5** | Pulsador P3 | Alternativa: Salida control Bomba / Relé |
-| **6** | Pulsador P4 | Alternativa: Salida control Electroválvula |
-| **A4 (SDA)** | Bus I2C: Pantalla LCD 16x2 | Bus I2C: Teclado matricial y PN532 |
-| **A5 (SCL)** | Bus I2C: Pantalla LCD 16x2 | Bus I2C: Teclado matricial y PN532 |
-| **5V / GND** | Alimentación lógica de control | Común para sensores y controladores |
+| **3 (PWM)** | Buzzer pasivo (`tone()`) | Audio interactivo / Alertas |
+| **4** | Botón Acción (OK / +$500) | Control manual / Ingreso monedas |
+| **5** | Botón Cancelar (Abortar) | Salida de emergencia / Devolución |
+| **6-9** | Teclado Filas (R1 a R4) | Teclado Matricial 4x4 |
+| **10-13** | Teclado Columnas (C1 a C4)| Teclado Matricial 4x4 |
+| **A4 (SDA)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C |
+| **A5 (SCL)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C |
+| **5V / GND** | Alimentación lógica | Común para pantalla, buzzer y pulsadores |
 

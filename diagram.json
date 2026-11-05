@@ -25,32 +25,25 @@
       "attrs": {}
     },
     {
-      "type": "wokwi-pushbutton",
-      "id": "btn1",
-      "top": 220,
+      "type": "wokwi-buzzer",
+      "id": "buzzer",
+      "top": 200,
       "left": 70,
-      "attrs": { "color": "green", "label": "P1 (Iniciar/Ant)" }
+      "attrs": { "hasVolume": "1" }
     },
     {
       "type": "wokwi-pushbutton",
-      "id": "btn2",
-      "top": 290,
+      "id": "btnAccion",
+      "top": 300,
       "left": 70,
-      "attrs": { "color": "blue", "label": "P2 (Sig)" }
+      "attrs": { "color": "green", "label": "Accion (+500 / OK)" }
     },
     {
       "type": "wokwi-pushbutton",
-      "id": "btn3",
-      "top": 360,
+      "id": "btnCancelar",
+      "top": 390,
       "left": 70,
-      "attrs": { "color": "yellow", "label": "P3 (Confirmar)" }
-    },
-    {
-      "type": "wokwi-pushbutton",
-      "id": "btnExt",
-      "top": 430,
-      "left": 70,
-      "attrs": { "color": "red", "label": "Pext (Cancelar)" }
+      "attrs": { "color": "red", "label": "Cancelar (Devolucion)" }
     }
   ],
   "connections": [
@@ -59,15 +52,14 @@
     [ "lcd:SDA", "uno:A4", "cyan", [ "h-50", "v410", "h324" ] ],
     [ "lcd:SCL", "uno:A5", "purple", [ "h-60", "v410", "h344" ] ],
 
-    [ "btn1:1.l", "uno:2", "green", [ "h-20", "v10", "h210" ] ],
-    [ "btn2:1.l", "uno:3", "blue", [ "h-25", "v-45", "h200" ] ],
-    [ "btn3:1.l", "uno:4", "gold", [ "h-30", "v-100", "h195" ] ],
-    [ "btnExt:1.l", "uno:5", "orange", [ "h-35", "v-155", "h190" ] ],
+    [ "buzzer:2", "uno:3", "purple", [ "v0" ] ],
+    [ "buzzer:1", "uno:GND.2", "black", [ "v0" ] ],
 
-    [ "btn1:2.r", "btn2:2.r", "black", [ "h20", "v70" ] ],
-    [ "btn2:2.r", "btn3:2.r", "black", [ "h20", "v70" ] ],
-    [ "btn3:2.r", "btnExt:2.r", "black", [ "h20", "v70" ] ],
-    [ "btnExt:2.r", "uno:GND.2", "black", [ "h20", "v-35", "h240" ] ],
+    [ "btnAccion:1.l", "uno:4", "green", [ "h-20", "v10", "h210" ] ],
+    [ "btnCancelar:1.l", "uno:5", "orange", [ "h-35", "v-155", "h190" ] ],
+
+    [ "btnAccion:2.r", "btnCancelar:2.r", "black", [ "h20", "v90" ] ],
+    [ "btnCancelar:2.r", "uno:GND.2", "black", [ "h20", "v-35", "h240" ] ],
 
     [ "keypad:R1", "uno:6", "red", [ "v190", "h-175" ] ],
     [ "keypad:R2", "uno:7", "green", [ "v180", "h-195" ] ],
