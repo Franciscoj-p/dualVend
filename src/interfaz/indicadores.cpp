@@ -32,9 +32,11 @@ void iniciarIndicadores() {
 
 void iluminarProductoSeleccionado(int8_t indice) {
   // Limpia únicamente los bits de productos (0..8)
-  estadoLeds &= ~((1U << MAX_LEDS_PRODUCTO) - 1U);
+  for (uint8_t i = 0; i < MAX_LEDS_PRODUCTO; i++) {
+    bitClear(estadoLeds, i);
+  }
   if (indice >= 0 && indice < (int8_t)MAX_LEDS_PRODUCTO) {
-    estadoLeds |= (1U << (uint8_t)indice);
+    bitSet(estadoLeds, (uint8_t)indice);
   }
   actualizarRegistro();
 }
@@ -42,16 +44,15 @@ void iluminarProductoSeleccionado(int8_t indice) {
 void animarDispensadoProducto(uint8_t indice, uint16_t duracionMs) {
   if (indice >= MAX_LEDS_PRODUCTO) return;
 
-  const uint16_t mascara = (1U << indice);
   const uint16_t pasoMs = 120;
   uint16_t transcurrido = 0;
   bool encendido = true;
 
   while (transcurrido < duracionMs) {
     if (encendido) {
-      estadoLeds |= mascara;
+      bitSet(estadoLeds, indice);
     } else {
-      estadoLeds &= ~mascara;
+      bitClear(estadoLeds, indice);
     }
     actualizarRegistro();
     delay(pasoMs);
@@ -59,12 +60,12 @@ void animarDispensadoProducto(uint8_t indice, uint16_t duracionMs) {
     encendido = !encendido;
   }
 
-  estadoLeds &= ~mascara;
+  bitClear(estadoLeds, indice);
   actualizarRegistro();
 }
 
 static void pulsarLedMoneda(uint8_t bitLed, bool esMil) {
-  estadoLeds |= (1U << bitLed);
+  bitSet(estadoLeds, bitLed);
   actualizarRegistro();
   if (esMil) {
     sonarDevolucion1000();
@@ -73,7 +74,7 @@ static void pulsarLedMoneda(uint8_t bitLed, bool esMil) {
   }
   delay(220);
 
-  estadoLeds &= ~(1U << bitLed);
+  bitClear(estadoLeds, bitLed);
   actualizarRegistro();
   delay(120);
 }

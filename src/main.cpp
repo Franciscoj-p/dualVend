@@ -1,14 +1,14 @@
 #include <Arduino.h>
 #include "tipos.h"
-#include "datos/inventario.h"
-#include "herramientas/pantalla.h"
-#include "herramientas/entrada.h"
-#include "herramientas/sonido.h"
-#include "herramientas/indicadores.h"
-#include "logica/seleccion/seleccion.h"
-#include "logica/pagos/pagos.h"
-#include "solidos/solidos.h"
-#include "liquidos/liquidos.h"
+#include "inventario.h"
+#include "seleccion.h"
+#include "pagos.h"
+#include "solidos.h"
+#include "liquidos.h"
+#include "interfaz/pantalla.h"
+#include "interfaz/entrada.h"
+#include "interfaz/sonido.h"
+#include "interfaz/indicadores.h"
 
 // Modo activo de la máquina de estados
 static Modo modoActual = MODO_BIENVENIDA;
@@ -39,12 +39,19 @@ static void ejecutarEntregaProductos() {
     Producto* p = obtenerProductoPorIndice(i);
     if (p != nullptr && p->enCarrito > 0) {
       for (uint8_t c = 0; c < p->enCarrito; c++) {
+        bool entregado = false;
         if (p->tipo == TIPO_SOLIDO) {
-          dispensarSolido(p->nombre);
+          entregado = dispensarSolido(p->codigo, p->nombre);
         } else if (p->tipo == TIPO_LIQUIDO) {
-          dispensarLiquido(p->nombre);
+          entregado = dispensarLiquido(p->codigo, p->nombre);
         }
-        animarDispensadoProducto(i, 600);
+
+        if (entregado) {
+          animarDispensadoProducto(i, 600);
+        } else {
+          sonarError();
+          mostrarMensajeTemporal("  ERROR DE ENTREGA  ", p->nombre, 1500, "Verifique mecanismo", "");
+        }
       }
     }
   }
@@ -58,16 +65,15 @@ static void ejecutarEntregaProductos() {
 void setup() {
   Serial.begin(115200);
 
-  // Inicialización de hardware compartido
+  // Inicialización de hardware compartido de interfaz
   iniciarPantalla();
   iniciarEntradas();
   iniciarSonido();
   iniciarIndicadores();
 
-  // Inicialización de datos e inventario
+  // Inicialización de inventario y módulos lógicos/mecánicos
   iniciarInventario();
-
-  // Inicialización de periféricos mecánicos
+  configurarPagos();
   iniciarSolidos();
   iniciarLiquidos();
 
@@ -122,7 +128,6 @@ void loop() {
 
   // 3. DIRECTOR DE ESTADOS (FSM)
   switch (modoActual) {
-    
     // --- ESTADO 1: BIENVENIDA ---
     case MODO_BIENVENIDA:
       if (!pantallaBienvenidaLista) {
@@ -141,7 +146,7 @@ void loop() {
       }
       break;
 
-    // --- ESTADO 2: SELECCIÓN DE PRODUCTOS (Módulo Selección) ---
+    // --- ESTADO 2: SELECCIÓN DE PRODUCTOS ---
     case MODO_SELECCION:
       if (procesarSeleccion(boton, tecla) == SELECCION_LISTO_IR_A_PAGOS) {
         iniciarPago(calcularTotalCarrito());
@@ -149,12 +154,20 @@ void loop() {
       }
       break;
 
-    // --- ESTADO 3: COBRO Y RECEPCIÓN DE DINERO (Módulo Pagos) ---
-    case MODO_COBRO:
-      if (procesarPago(boton, tecla) == PAGO_EXITOSO) {
+    // --- ESTADO 3: COBRO Y RECEPCIÓN DE DINERO / NFC ---
+    case MODO_COBRO: {
+      ResultadoPago res = procesarPago(boton, tecla);
+      if (res == PAGO_EXITOSO) {
         modoActual = MODO_ENTREGA;
+      } else if (res == PAGO_CANCELADO) {
+        iluminarProductoSeleccionado(-1);
+        vaciarCarrito();
+        reiniciarSaldoPago();
+        modoActual = MODO_BIENVENIDA;
+        pantallaBienvenidaLista = false;
       }
       break;
+    }
 
     // --- ESTADO 4: ENTREGA FÍSICA Y DESCUENTO DE STOCK ---
     case MODO_ENTREGA:

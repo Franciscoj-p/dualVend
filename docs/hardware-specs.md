@@ -15,12 +15,10 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
   - Alimentación recomendada: 7V a 12V DC (vía Jack DC) o 5V vía USB.
 
 ### 1.2. Módulo de Pantalla
-- **Componente:** Pantalla LCD Alfanumérica 16x2 con adaptador I2C.
+- **Componente:** Pantalla LCD Alfanumérica **20x4** con adaptador I2C (`PCF8574`).
 - **Especificaciones:**
-  - Formato: 16 caracteres por línea, 2 líneas.
-  - Controlador LCD: HD44780 (o compatible).
-  - Mochila adaptadora I2C: Basada en expansor PCF8574 (o mochila Adafruit MCP23008).
-  - Dirección I2C: `0x27` o `0x3F` en módulos físicos reales; `0x20` / `0x00` en Tinkercad.
+  - Formato: 20 caracteres por línea, 4 líneas.
+  - Dirección I2C: `0x27`.
   - Pines de conexión:
     - **VCC:** 5V de Arduino.
     - **GND:** GND de Arduino.
@@ -50,26 +48,29 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
 
 ---
 
-## 2. Teclado Matricial 4x4 (Reservado en Bus I2C)
+## 2. Teclado Matricial 4x4 (Bus I2C)
 
-Para marcación directa del código de 2 dígitos de cada producto (ej. `"01"` a `"09"`):
+Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"09"`):
 
-- **Bus compartido:** El teclado matricial 4x4 se integrará mediante un expansor **`PCF8574`** conectado en paralelo al mismo bus I2C de la LCD (**A4 SDA / A5 SCL**) con una dirección distinta a `0x27` (por ejemplo `0x20` o `0x21`).
-- En esta rama de simulación con 3 botones y LEDs, el driver `leerTeclado()` queda preparado sin ocupar pines digitales.
+- **Bus compartido:** Conectado mediante expansor **`PCF8574`** en paralelo al bus I2C (**A4 SDA / A5 SCL**) en la dirección **`0x20`** (`R1..R4 -> P0..P3`, `C1..C4 -> P4..P7`).
+- El driver `leerTeclado()` en `src/interfaz/entrada.cpp` opera por I2C sin ocupar pines digitales del Arduino y hace fallback automático si el módulo no está conectado.
 
 ---
 
-## 3. Componentes para Fases Futuras (Dispensación y Pagos Físicos)
+## 3. Componentes para Integración por Módulo
 
 ### 3.1. Subsistema de Entrega de Sólidos (Snacks)
-...
+- Pines libres disponibles: **`9, 10, 11, 12, 13 y A3`**.
+- Códigos `"01"` a `"06"` en `src/solidos.cpp` (2 actuadores reales + 4 simulados con LEDs).
 
 ### 3.2. Subsistema de Entrega de Líquidos (Bebidas)
-...
+- Pines reservados exclusivos: **`2` (`INT0` caudalímetro)**, **`4` (activación de dispensado)** y **`7` (extra)**.
+- Códigos `"07"` a `"09"` en `src/liquidos.cpp`.
 
-### 3.3. Subsistema de Monedero y Tarjetas Sin Contacto
-- **Lector NFC / RFID:** ...
-- **Monedero electrónico multimoneda:** ...
+### 3.3. Subsistema de Pagos y NFC
+- Recomendado: lector **PN532 por I2C** (dirección `0x24`, conectado en `A4/A5` -> **0 pines extra**).
+- Evitar **RC522 por SPI**, porque usa pines `10, 11, 12, 13` y choca con **Sólidos**.
+- Simulación actual con Botón 1 (`+$500`), Botón 2 (`+$1000`) y 2 LEDs de devolución.
 
 ---
 
@@ -77,8 +78,8 @@ Para marcación directa del código de 2 dígitos de cada producto (ej. `"01"` a
 
 | Pin Arduino Uno | Función Actual | Función Futura / Compartida |
 | :--- | :--- | :--- |
-| **0 (RX)** | Programación / Monitor Serie | Comunicación Serial inter-módulos |
-| **1 (TX)** | Programación / Monitor Serie | Comunicación Serial inter-módulos |
+| **0 (RX)** | Programación / Monitor Serie | Monitor Serie (`115200`) |
+| **1 (TX)** | Programación / Monitor Serie | Monitor Serie (`115200`) |
 | **2 (INT0)** | *Reservado Líquidos* | Señal de pulsos del caudalímetro (Líquidos) |
 | **3 (PWM)** | Buzzer pasivo (`tone()`) | Audio interactivo y frecuencias de devolución |
 | **4** | *Reservado Líquidos* | Señal de activación de dispensado (Líquidos) |
@@ -88,7 +89,7 @@ Para marcación directa del código de 2 dígitos de cada producto (ej. `"01"` a
 | **8** | Botón 2: OK / +$1000 | Confirmar / pagar e ingreso de moneda $1000 |
 | **9-13, A3** | *Libres (6 pines)* | Actuadores reales y sensores de Sólidos |
 | **A0-A2** | Bus LEDs (`2×74HC595`) | 9 LEDs producto + 2 LEDs devolución monedas |
-| **A4 (SDA)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C compartido (LCD `0x27` + Teclado `0x20`) |
-| **A5 (SCL)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C compartido (LCD `0x27` + Teclado `0x20`) |
-| **5V / GND** | Alimentación lógica | Común para pantalla, buzzer y pulsadores |
+| **A4 (SDA)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | + Lector NFC PN532 I2C (`0x24`) |
+| **A5 (SCL)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | + Lector NFC PN532 I2C (`0x24`) |
+| **5V / GND** | Alimentación lógica | Común para pantalla, teclado, 74HC595, buzzer y botones |
 

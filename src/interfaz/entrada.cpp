@@ -84,13 +84,14 @@ static char escanearTeclaI2C() {
   char detectada = '\0';
 
   for (uint8_t r = 0; r < FILAS_TECLADO && detectada == '\0'; r++) {
-    uint8_t mascara = (uint8_t)(~(1U << r));
+    uint8_t mascara = 0xFF;
+    bitClear(mascara, r);
     escribirPCF8574(mascara);
 
     if (Wire.requestFrom(DIR_TECLADO_I2C, (uint8_t)1) == 1 && Wire.available()) {
       uint8_t lectura = (uint8_t)Wire.read();
       for (uint8_t c = 0; c < COLS_TECLADO; c++) {
-        if ((lectura & (1U << (4 + c))) == 0) {
+        if (bitRead(lectura, 4 + c) == 0) {
           detectada = teclas[r][c];
           break;
         }
@@ -148,4 +149,8 @@ Boton leerPulsador() {
     }
   }
   return BOTON_NINGUNO;
+}
+
+bool botonCancelarPresionado() {
+  return digitalRead(PIN_BTN_CANCELAR) == LOW;
 }

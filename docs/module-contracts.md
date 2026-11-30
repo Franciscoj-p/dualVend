@@ -1,84 +1,81 @@
 # Contratos de Módulos e Integración — DualVend
 
-Este documento sirve como guía oficial para el equipo sobre cómo interactúan los módulos con `main.cpp`, qué datos comparten y qué funciones deben implementar.
+Guía oficial sobre cómo interactúan los módulos con `src/main.cpp`, qué datos comparten y qué funciones debe implementar cada grupo.
 
 ---
 
-## 1. Datos Compartidos (`src/datos/inventario.h`)
+## 1. Datos Compartidos (`src/inventario.h`)
 
-La fuente de la verdad para productos, precios, disponibilidad y compras activas.
+Fuente de la verdad para los **9 productos** (6 sólidos `"01".."06"` y 3 líquidos `"07".."09"`), precios, stock y carrito activo.
 
-### Estructura `Producto`:
 ```cpp
 enum TipoProducto { TIPO_SOLIDO, TIPO_LIQUIDO };
 
 struct Producto {
-  const char* codigo;      // "01", "02", "03"
-  const char* nombre;      // "Papas", "Galletas", "Gaseosa"
+  const char* codigo;      // "01".."09"
+  const char* nombre;      // Ej: "Papas", "Cafe"
   uint16_t precio;         // Precio en pesos
   TipoProducto tipo;       // TIPO_SOLIDO o TIPO_LIQUIDO
   uint8_t stock;           // Stock disponible físico
-  uint8_t enCarrito;       // Unidades pedidas en la compra actual
+  uint8_t enCarrito;       // Unidades en la compra actual
 };
 ```
 
-### Funciones Principales:
-- `Producto* obtenerProductoPorIndice(uint8_t indice)`: Obtiene el puntero al producto para leer su nombre, precio, tipo y stock.
-- `int8_t buscarIndicePorCodigo(const char* codigo)`: Busca un código tecleado (ej. `"01"`) y retorna su índice (o `-1` si no existe).
-- `bool agregarAlCarrito(uint8_t indice)`: Incrementa en 1 la cantidad pedida si hay stock disponible.
-- `uint32_t calcularTotalCarrito()`: Suma total en pesos a cobrar para el módulo de Pagos.
-- `void vaciarCarrito()`: Restaura el carrito a 0 unidades sin alterar el stock (si el usuario cancela con `Pext`).
-- `void descontarStockVendido()`: Descuenta definitivamente las unidades del inventario tras la entrega física exitosa.
+Funciones principales:
+- `Producto* obtenerProductoPorIndice(uint8_t indice)`
+- `int8_t buscarIndicePorCodigo(const char* codigo)`
+- `bool agregarAlCarrito(uint8_t indice)`
+- `uint32_t calcularTotalCarrito()`
+- `void vaciarCarrito()`
+- `void descontarStockVendido()`
 
 ---
 
-## 2. Herramientas Compartidas (`src/herramientas/`)
+## 2. Interfaz Compartida (`src/interfaz/`)
 
-- **Pantalla (`pantalla.h`):**
-  - `mostrarLineas(linea1, linea2)`: Muestra dos líneas en el LCD 16x2.
-  - `mostrarMensajeTemporal(linea1, linea2, duracionMs)`: Muestra un mensaje con pausa automática.
-- **Entradas (`entrada.h`):**
-  - `leerPulsador()`: Devuelve `BOTON_P1`, `BOTON_P2`, `BOTON_P3`, `BOTON_PEXT` o `BOTON_NINGUNO`.
-  - `leerTeclado()`: Devuelve el caracter del teclado matricial (`'0'..'9'`, `'*'`, `'#'`) o `'\0'`.
+- **Pantalla (`interfaz/pantalla.h`):**
+  - `mostrarLineas(l1, l2, l3, l4)`: muestra hasta 4 líneas en el LCD 20x4 I2C (`0x27`).
+  - `mostrarMensajeTemporal(l1, l2, tiempoMs, l3, l4)`: muestra mensaje temporal con pausa.
+- **Entradas (`interfaz/entrada.h`):**
+  - `leerPulsador()`: devuelve `BOTON_SIG_500`, `BOTON_OK_1000`, `BOTON_CANCELAR` o `BOTON_NINGUNO`.
+  - `leerTeclado()`: devuelve carácter del teclado 4x4 I2C (`0x20`) o `'\0'`.
+  - `botonCancelarPresionado()`: devuelve `true` si el pin 5 está presionado.
+- **Indicadores (`interfaz/indicadores.h`):**
+  - `iluminarProductoSeleccionado(indice)`
+  - `animarDispensadoProducto(indice, duracionMs)`
+  - `mostrarDevolucionMonedas(montoADevolver)`
+- **Sonido (`interfaz/sonido.h`):**
+  - `sonarClick()`, `sonarAceptado()`, `sonarError()`, `sonarMoneda()`, `sonarEntrega()`, `sonarDevolucion500()`, `sonarDevolucion1000()`.
 
 ---
 
-## 3. Contrato del Módulo de Selección (`src/logica/seleccion/`)
+## 3. Módulo de Selección (`src/seleccion.h`)
 
-El módulo de selección controla su propia pantalla LCD y su lógica interna de navegación.
-
-- `void iniciarSeleccion()`: Se invoca al entrar a `MODO_SELECCION`. Prepara el cursor en el primer producto.
+- `void iniciarSeleccion()`: posiciona el cursor en el primer producto y enciende su LED.
 - `ResultadoSeleccion procesarSeleccion(Boton boton, char tecla)`:
-  - Maneja la navegación con P1/P2 y la marcación directa en el teclado matricial.
-  - Pregunta si desea agregar otro producto o ir a pagar.
-  - Retorna `SELECCION_EN_CURSO` mientras el usuario elija productos.
-  - Retorna `SELECCION_LISTO_IR_A_PAGOS` cuando el usuario confirma con P3 en la pantalla de carrito.
+  - Maneja navegación (`B1` / `A` / `B`), código de 2 dígitos (`01`..`09`) y confirmación (`B2` / `#`).
+  - Devuelve `SELECCION_EN_CURSO`, `SELECCION_LISTO_IR_A_PAGOS` o `SELECCION_CANCELADA`.
 
 ---
 
-## 4. Contrato del Módulo de Pagos (`src/logica/pagos/`)
+## 4. Módulo de Pagos y NFC (`src/pagos.h`)
 
-El integrante de Pagos es dueño absoluto de su propia pantalla y lectura de dinero:
-
-- `void iniciarPago(uint32_t montoTotal)`:
-  - Recibe el total en pesos a cobrar calculado por `calcularTotalCarrito()`.
+- `void configurarPagos()`: llamado una sola vez en `setup()`. Espacio reservado para inicializar el lector NFC (recomendado **PN532 I2C `0x24`**).
+- `void iniciarPago(uint32_t montoTotal)`: inicia el cobro con el total del carrito.
 - `ResultadoPago procesarPago(Boton boton, char tecla)`:
-  - Muestra en el LCD el total y el saldo ingresado (`mostrarLineas()`).
-  - Lee sensores o botones de dinero (en la simulación actual: P1 suma $500, P3 aprueba).
-  - Retorna `PAGO_EN_CURSO` mientras falte dinero.
-  - Retorna `PAGO_EXITOSO` cuando se complete el valor total.
-  - Retorna `PAGO_CANCELADO` si el usuario decide cancelar o hay tiempo agotado.
+  - Evalúa primero `leerPagoNFC(totalACobrar)` en `src/pagos.cpp`.
+  - Suma `+$500` (`BOTON_SIG_500` o `'1'`) y `+$1000` (`BOTON_OK_1000` o `'2'`).
+  - Devuelve `PAGO_EN_CURSO`, `PAGO_EXITOSO` o `PAGO_CANCELADO`.
 
 ---
 
-## 5. Contrato de Dispensación Física (`src/solidos/` y `src/liquidos/`)
+## 5. Contratos de Dispensación Física (`src/solidos.h` y `src/liquidos.h`)
 
-El ciclo de entrega física recorre el carrito y delega en cada subsistema según el tipo de producto:
+- **Sólidos (`src/solidos.h` — pines `9..13, A3`):**
+  - `void iniciarSolidos();`
+  - `bool dispensarSolido(const char* codigo, const char* nombreProducto);`
+- **Líquidos (`src/liquidos.h` — pines `2, 4, 7`):**
+  - `void iniciarLiquidos();`
+  - `bool dispensarLiquido(const char* codigo, const char* nombreProducto);`
 
-- `bool dispensarSolido(const char* nombreProducto)`:
-  - Invocado para productos marcados como `TIPO_SOLIDO`.
-  - Acciona el motor de la espiral y espera confirmación de caída.
-- `bool dispensarLiquido(const char* nombreProducto)`:
-  - Invocado para productos marcados como `TIPO_LIQUIDO`.
-  - Activa la bomba dosificadora o electroválvula por volumen/tiempo.
-- Al terminar todas las dispensaciones, `main.cpp` llama a `descontarStockVendido()` y regresa a `MODO_BIENVENIDA`.
+Ambas funciones retornan `true` si el producto fue entregado correctamente o `false` si ocurrió una falla/atasco. Al finalizar el carrito, `main.cpp` llama a `descontarStockVendido()` y regresa a `MODO_BIENVENIDA`.

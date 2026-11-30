@@ -1,8 +1,8 @@
 #include "seleccion.h"
-#include "herramientas/pantalla.h"
-#include "herramientas/sonido.h"
-#include "herramientas/indicadores.h"
-#include "datos/inventario.h"
+#include "interfaz/pantalla.h"
+#include "interfaz/sonido.h"
+#include "interfaz/indicadores.h"
+#include "inventario.h"
 
 // Submodos internos de la experiencia de selección
 enum SubmodoSeleccion {
@@ -55,8 +55,8 @@ static void dibujarPantallaSeleccion() {
     snprintf(linea2, sizeof(linea2), "Precio:  $%lu", 
              p ? (unsigned long)p->precio : 0UL);
 
-    // Fila 2: Disponibilidad y lo que lleva agregado en el pedido
-    snprintf(linea3, sizeof(linea3), "Disp: %-2u  Carrito: %-2u", 
+    // Fila 2: Disponibilidad y lo que lleva agregado en el pedido (máx. 20 chars)
+    snprintf(linea3, sizeof(linea3), "Disp:%-2u  Carrito:%-2u", 
              obtenerStockDisponible(indiceActual),
              p ? p->enCarrito : 0);
 

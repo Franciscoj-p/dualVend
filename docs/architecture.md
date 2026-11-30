@@ -2,47 +2,40 @@
 
 ## 1. Organización de Carpetas
 
-El código está estructurado en módulos para que el equipo pueda trabajar sin pisarse el código, usando el patrón del **Director de Orquesta** (`main.cpp` mínimo):
+El código está pensado con estructura plana y simple (nivel Taller 1) bajo el patrón **Director de Orquesta** (`main.cpp`):
 
 ```text
 src/
-├── main.cpp                  --> DIRECTOR DE ORQUESTA: Setup, loop y transiciones de estados (~70 líneas)
-├── tipos.h                   --> Modos de la FSM (Modo), botones físicos (Boton) y resultados
-│
-├── datos/                    --> LA FUENTE DE LA VERDAD (Compartida)
-│   └── inventario.h / .cpp   --> Catálogo de productos, stock, carrito y tipo (sólido/líquido)
-│
-├── herramientas/             --> HARDWARE COMPARTIDO (Drivers base en 'main')
-│   ├── pantalla.h / .cpp     --> Control del LCD 16x2 I2C (mostrar mensajes, limpiar)
-│   └── entrada.h / .cpp      --> Lectura de pulsadores P1..Pext y teclado matricial 4x4
-│
-├── logica/
-│   ├── seleccion/            --> MÓDULO DE SELECCIÓN (Encapsula su propia pantalla y navegación)
-│   │   └── seleccion.h / .cpp
-│   │
-│   └── pagos/                --> MÓDULO DE PAGOS (Encapsula su pantalla y recepción de dinero)
-│       └── pagos.h / .cpp
-│
-├── solidos/                  --> SUBSISTEMA DE SNACKS (Motores espirales y fines de carrera)
-│   └── solidos.h / .cpp
-│
-└── liquidos/                 --> SUBSISTEMA DE BEBIDAS (Bomba peristáltica y electroválvula)
-    └── liquidos.h / .cpp
+├── main.cpp               --> DIRECTOR DE ORQUESTA: setup(), loop() y FSM
+├── tipos.h                --> Enums compartidos (Boton, Modo, resultados)
+├── inventario.h / .cpp    --> Catálogo (9 productos), stock y carrito
+├── seleccion.h / .cpp     --> Lógica de navegación del catálogo y carrito
+├── pagos.h / .cpp         --> Cobro con monedas simuladas y espacio para NFC
+├── solidos.h / .cpp       --> Subsistema de snacks ("01".."06")
+├── liquidos.h / .cpp      --> Subsistema de bebidas ("07".."09")
+└── interfaz/              --> Drivers de hardware de interfaz
+    ├── pantalla.h / .cpp      --> LCD 20x4 I2C (0x27)
+    ├── entrada.h / .cpp       --> 3 pulsadores + teclado 4x4 I2C (0x20)
+    ├── indicadores.h / .cpp   --> 11 LEDs vía 2x SN74HC595N en cascada
+    └── sonido.h / .cpp        --> Buzzer pasivo (tonos y Easter egg)
 ```
 
 ---
 
 ## 2. Repartición del Trabajo por Integrantes
 
-- **Integrantes de Selección (`src/logica/seleccion/`):**
-  - Dueños absolutos de la pantalla de selección y navegación. Manejan teclado matricial y pulsadores P1/P2/P3.
-  - Al confirmar el pedido, retornan `SELECCION_LISTO_IR_A_PAGOS` al director.
-- **Integrantes de Pagos (`src/logica/pagos/`):**
-  - Dueños de la pantalla de cobro. Reciben el total a cobrar, gestionan monedas/tarjetas/sensores.
-  - Al completar el cobro, retornan `PAGO_EXITOSO` al director.
-- **Grupo de Sólidos (`src/solidos/`):**
-  - Dueños del hardware mecánico de entrega de snacks. Exponen `dispensarSolido()`.
-- **Grupo de Líquidos (`src/liquidos/`):**
-  - Dueños del hardware de dispensación de bebidas. Exponen `dispensarLiquido()`.
+- **Interfaz y Selección (`src/interfaz/`, `src/seleccion.cpp`, `src/inventario.cpp`):**
+  - Manejan pantalla LCD 20x4, teclado 4x4 I2C, pulsadores, LEDs y buzzer.
+  - Al confirmar pedido, `procesarSeleccion()` devuelve `SELECCION_LISTO_IR_A_PAGOS`.
+- **Integrante de Pagos / NFC (`src/pagos.cpp`):**
+  - Gestiona `configurarPagos()` (espacio reservado para inicializar NFC) y `procesarPago()`.
+  - Recibe monedas simuladas (`+$500` / `+$1000`) o pago por tarjeta NFC (`leerPagoNFC()`).
+  - Al completar el cobro devuelve `PAGO_EXITOSO`.
+- **Grupo de Sólidos (`src/solidos.cpp`):**
+  - Dueños de los pines libres `9–13, A3` para motores y sensores de snacks (`"01".."06"`).
+  - Implementan `iniciarSolidos()` y `dispensarSolido(codigo, nombreProducto)`.
+- **Grupo de Líquidos (`src/liquidos.cpp`):**
+  - Dueños de los pines reservados `2, 4, 7` para bebidas calientes (`"07".."09"`).
+  - Implementan `iniciarLiquidos()` y `dispensarLiquido(codigo, nombreProducto)`.
 - **Director de Orquesta (`src/main.cpp`):**
-  - Solo coordina: no contiene lógica de pantallas ni detalles internos de hardware.
+  - Coordina los modos (`MODO_BIENVENIDA`, `MODO_SELECCION`, `MODO_COBRO`, `MODO_ENTREGA`) sin contener lógica interna de motores ni bombas.

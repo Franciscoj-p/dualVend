@@ -6,20 +6,19 @@
 
 /**
  * ==============================================================================
- * MÓDULO DE SELECCIÓN DE PRODUCTOS (src/logica/seleccion/)
+ * MÓDULO DE SELECCIÓN DE PRODUCTOS (src/seleccion.h / seleccion.cpp)
  * ==============================================================================
  * Responsabilidad:
- * - Mostrar en el LCD 16x2 el catálogo de productos con precios y stock.
- * - Permitir la navegación con pulsadores (P1 anterior, P2 siguiente).
- * - Permitir la marcación directa por teclado matricial ("01", "02", etc.).
- * - Gestionar el carrito de compras y preguntar si desea agregar otro producto.
- * 
+ * - Mostrar en el LCD 20x4 el catálogo de productos con precio y stock.
+ * - Permitir navegar con B1 (Siguiente) / teclas A-B, o digitar código ("01".."09").
+ * - Gestionar el carrito y preguntar si desea agregar otro producto o ir a pagar.
+ *
  * Contrato con main.cpp:
  * - iniciarSeleccion(): Prepara el estado interno y la pantalla al entrar al modo.
  * - procesarSeleccion(boton, tecla): Se ejecuta en cada ciclo de loop() mientras
- *   modoActual == MODO_SELECCION. Dibuja su propia interfaz y devuelve:
+ *   modoActual == MODO_SELECCION y devuelve:
  *     - SELECCION_EN_CURSO: El cliente sigue navegando.
- *     - SELECCION_LISTO_IR_A_PAGOS: El cliente terminó y pasa a Cobro.
+ *     - SELECCION_LISTO_IR_A_PAGOS: El cliente confirmó y pasa a Cobro.
  *     - SELECCION_CANCELADA: El cliente canceló la operación.
  * ==============================================================================
  */

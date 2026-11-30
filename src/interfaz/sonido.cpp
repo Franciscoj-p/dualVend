@@ -1,5 +1,6 @@
 #include "sonido.h"
 #include <avr/pgmspace.h>
+#include "entrada.h"
 #include "indicadores.h"
 
 const uint8_t PIN_BUZZER = 3;
@@ -45,7 +46,8 @@ void sonarDevolucion1000() {
   tone(PIN_BUZZER, 1760, 160); // A6
 }
 
-// Notas musicales para el tema completo de Super Mario Bros (Overworld)
+// --- EASTER EGG OCULTO (*77#) ---
+// Tema completo de Super Mario Bros (Overworld) guardado en Flash (PROGMEM)
 #define N_E4  330
 #define N_G4  392
 #define N_GS4 415
@@ -109,7 +111,7 @@ void ejecutarEasterEggLeds() {
   uint8_t idxPatron = 0;
 
   for (uint8_t i = 0; i < PASOS_EASTER_EGG; i++) {
-    if (digitalRead(5) == LOW) {
+    if (botonCancelarPresionado()) {
       break;
     }
 
