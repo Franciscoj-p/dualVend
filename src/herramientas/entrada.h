@@ -4,15 +4,15 @@
 #include <Arduino.h>
 #include "../tipos.h"
 
-// Configura los pines de los pulsadores y del teclado matricial 4x4
+// Configura los pines de los 3 pulsadores físicos (teclado reservado para I2C)
 void iniciarEntradas();
 
-// Lee si se presionó alguna tecla en el teclado matricial 4x4
-// Devuelve: '0'..'9', 'A'..'D', '*', '#' o '\0' si no hay tecla
+// Lee si se presionó alguna tecla (stub listo para futuro expansor I2C en A4/A5)
+// Devuelve: '\0' mientras no esté conectado el módulo de teclado I2C
 char leerTeclado();
 
 // Lee si se presionó algún pulsador con antirrebote
-// Devuelve: BOTON_P1, BOTON_P2, BOTON_P3, BOTON_PEXT o BOTON_NINGUNO
+// Devuelve: BOTON_SIG_500, BOTON_OK_1000, BOTON_CANCELAR o BOTON_NINGUNO
 Boton leerPulsador();
 
 #endif

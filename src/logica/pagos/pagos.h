@@ -34,8 +34,9 @@ void iniciarPago(uint32_t montoTotal);
 // Procesa un ciclo de cobro (lee sensores/entradas, actualiza LCD)
 ResultadoPago procesarPago(Boton boton, char tecla);
 
-// Funciones de consulta útiles para pruebas
+// Funciones de consulta y reinicio
 uint32_t obtenerMontoTotalACobrar();
 uint32_t obtenerSaldoIngresado();
+void reiniciarSaldoPago();
 
 #endif

@@ -4,6 +4,7 @@
 #include "herramientas/pantalla.h"
 #include "herramientas/entrada.h"
 #include "herramientas/sonido.h"
+#include "herramientas/indicadores.h"
 #include "logica/seleccion/seleccion.h"
 #include "logica/pagos/pagos.h"
 #include "solidos/solidos.h"
@@ -12,6 +13,24 @@
 // Modo activo de la máquina de estados
 static Modo modoActual = MODO_BIENVENIDA;
 static bool pantallaBienvenidaLista = false;
+
+// Detector del código secreto (*77#) en cualquier estado
+static char bufferSecreto[5] = "    ";
+static const char CODIGO_SECRETO[] = "*77#";
+
+static bool detectarCodigoSecreto(char tecla) {
+  bufferSecreto[0] = bufferSecreto[1];
+  bufferSecreto[1] = bufferSecreto[2];
+  bufferSecreto[2] = bufferSecreto[3];
+  bufferSecreto[3] = tecla;
+  bufferSecreto[4] = '\0';
+
+  if (strcmp(bufferSecreto, CODIGO_SECRETO) == 0) {
+    memset(bufferSecreto, ' ', 4);
+    return true;
+  }
+  return false;
+}
 
 // Realiza la entrega física de cada producto en el carrito (Sólidos o Líquidos)
 static void ejecutarEntregaProductos() {
@@ -25,10 +44,12 @@ static void ejecutarEntregaProductos() {
         } else if (p->tipo == TIPO_LIQUIDO) {
           dispensarLiquido(p->nombre);
         }
+        animarDispensadoProducto(i, 600);
       }
     }
   }
-  // Una vez entregado todo, se descuenta del inventario y se despide con melodía
+  // Una vez entregado todo, apaga LEDs de productos, descuenta stock y despide con melodía
+  iluminarProductoSeleccionado(-1);
   descontarStockVendido();
   sonarEntrega();
   mostrarMensajeTemporal("====================", "   MUCHAS GRACIAS   ", 1800, "  POR SU COMPRA!    ", "====================");
@@ -41,6 +62,7 @@ void setup() {
   iniciarPantalla();
   iniciarEntradas();
   iniciarSonido();
+  iniciarIndicadores();
 
   // Inicialización de datos e inventario
   iniciarInventario();
@@ -51,7 +73,7 @@ void setup() {
 
   modoActual = MODO_BIENVENIDA;
   pantallaBienvenidaLista = false;
-  Serial.println(F("[SISTEMA] DualVend listo para operar con LCD 20x4 y Buzzer en Pin 3"));
+  Serial.println(F("[SISTEMA] DualVend listo: 3 botones + LEDs 74HC595 + pines Liquidos (2,4,7) reservados"));
 }
 
 void loop() {
@@ -59,12 +81,38 @@ void loop() {
   Boton boton = leerPulsador();
   char tecla = leerTeclado();
 
-  // 2. BOTÓN DE CANCELACIÓN GLOBAL (Pin 5)
+  // Easter egg oculto (*77#)
+  if (tecla != '\0' && detectarCodigoSecreto(tecla)) {
+    mostrarLineas("********************",
+                  "   MODO SECRETO!    ",
+                  "   DualVend Party   ",
+                  "********************");
+    ejecutarEasterEggLeds();
+    vaciarCarrito();
+    reiniciarSaldoPago();
+    modoActual = MODO_BIENVENIDA;
+    pantallaBienvenidaLista = false;
+    return;
+  }
+
+  // 2. BOTÓN DE CANCELACIÓN / DEVOLUCIÓN GLOBAL (Pin 5)
   if (boton == BOTON_CANCELAR) {
     if (modoActual != MODO_BIENVENIDA) {
+      iluminarProductoSeleccionado(-1);
       sonarError();
       Serial.println(F("[CANCEL] Operacion cancelada por el usuario"));
-      mostrarMensajeTemporal(" OPERACION CANCEL.  ", " Devolviendo saldo  ", 1500, " Retire su dinero   ", " Vuelva a intentar  ");
+
+      if (modoActual == MODO_COBRO && obtenerSaldoIngresado() > 0) {
+        uint32_t saldo = obtenerSaldoIngresado();
+        char lineaSaldo[21];
+        snprintf(lineaSaldo, sizeof(lineaSaldo), "Devolviendo $%lu", (unsigned long)saldo);
+        mostrarLineas(" OPERACION CANCEL.  ", lineaSaldo, " Retire sus monedas ", " Vuelva a intentar  ");
+        mostrarDevolucionMonedas(saldo);
+        reiniciarSaldoPago();
+      } else {
+        mostrarMensajeTemporal(" OPERACION CANCEL.  ", " Pedido cancelado   ", 1500, " Sin saldo ingresado", " Vuelva a intentar  ");
+      }
+
       vaciarCarrito();
       modoActual = MODO_BIENVENIDA;
       pantallaBienvenidaLista = false;
@@ -81,10 +129,10 @@ void loop() {
         mostrarLineas("********************",
                       "    DUALVEND 2.0    ",
                       "  Snacks & Bebidas  ",
-                      " [OK] Iniciar Compra");
+                      " [B1/B2] Iniciar    ");
         pantallaBienvenidaLista = true;
       }
-      if (boton == BOTON_ACCION) {
+      if (boton == BOTON_SIG_500 || boton == BOTON_OK_1000 || tecla != '\0') {
         sonarAceptado();
         vaciarCarrito();
         iniciarSeleccion();

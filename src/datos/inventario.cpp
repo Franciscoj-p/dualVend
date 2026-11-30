@@ -5,13 +5,21 @@
 // Puedes cambiar los productos, precios, códigos, stock inicial o agregar más.
 // Si agregas más productos, asegúrate de actualizar TOTAL_PRODUCTOS.
 // ==============================================================================
-static const uint8_t TOTAL_PRODUCTOS = 3;
+static const uint8_t TOTAL_PRODUCTOS = 9;
 
 static Producto catalogo[TOTAL_PRODUCTOS] = {
   // Código, Nombre,      Precio, Tipo de entrega, Stock inicial, Carrito
-  {"01",    "Papas",     1000,   TIPO_SOLIDO,     5,             0},
-  {"02",    "Galletas",  2500,   TIPO_SOLIDO,     5,             0},
-  {"03",    "Gaseosa",   2000,   TIPO_LIQUIDO,    5,             0}
+  // 6 comestibles empacados (Sólidos)
+  {"01",    "Papas",     1500,   TIPO_SOLIDO,     5,             0},
+  {"02",    "Galletas",  1000,   TIPO_SOLIDO,     5,             0},
+  {"03",    "Chocolate", 2000,   TIPO_SOLIDO,     5,             0},
+  {"04",    "Mani",      1500,   TIPO_SOLIDO,     5,             0},
+  {"05",    "Torta",     2500,   TIPO_SOLIDO,     5,             0},
+  {"06",    "Gomitas",   1000,   TIPO_SOLIDO,     5,             0},
+  // 3 bebidas calientes (Líquidos)
+  {"07",    "Cafe",      1500,   TIPO_LIQUIDO,    5,             0},
+  {"08",    "ChocoCal",  2000,   TIPO_LIQUIDO,    5,             0},
+  {"09",    "Aromatica", 1000,   TIPO_LIQUIDO,    5,             0}
 };
 
 void iniciarInventario() {

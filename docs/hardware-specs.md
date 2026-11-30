@@ -27,32 +27,35 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
     - **SDA:** Pin analógico **A4** (Arduino Uno).
     - **SCL:** Pin analógico **A5** (Arduino Uno).
 
-### 1.3. Dispositivos de Entrada Físicos y Buzzer
-- **Pulsadores (2 físicos con `INPUT_PULLUP` a GND):**
-  - **Pin 4 (Acción / OK / +$500):**
+### 1.3. Dispositivos de Entrada Físicos, Buzzer e Indicadores LED
+- **Pulsadores (3 físicos obligatorios con `INPUT_PULLUP` a GND):**
+  - **Pin 6 (Botón 1 — Siguiente / +$500):**
     - En bienvenida: Iniciar compra.
-    - En catálogo: Confirmar producto / Agregar a carrito.
-    - En cobro: Simular ingreso de moneda (+$500).
-  - **Pin 5 (Cancelar / Abortar):** Cancelación global y devolución en cualquier momento.
+    - En catálogo: Siguiente producto / en carrito: Agregar otro.
+    - En cobro: Simular ingreso de moneda **+$500**.
+  - **Pin 8 (Botón 2 — OK / +$1000):**
+    - En bienvenida: Iniciar compra.
+    - En catálogo: Agregar al carrito / en carrito: Ir a pagar.
+    - En cobro: Simular ingreso de moneda **+$1000**.
+  - **Pin 5 (Botón 3 — Cancelar / Devolución):** Cancelación global y devolución de dinero en cualquier momento previo a la entrega.
 - **Buzzer Pasivo:**
-  - **Pin 3 (PWM / `tone()`):** Genera retroalimentación sonora interactiva (clicks de tecla, confirmación, monedas, errores y melodía de entrega). Terminal positivo al pin 3, terminal negativo a GND.
-- **Pines liberados:**
-  - **Pin 2:** Libre para interrupciones / caudalímetro futuro.
+  - **Pin 3 (PWM / `tone()`):** Genera retroalimentación sonora interactiva y frecuencias diferenciadas para devolución de monedas (`$500` y `$1000`).
+- **Indicadores LED vía 2× `74HC595` en cascada (`A0=DS`, `A1=SHCP`, `A2=STCP`):**
+  - **SR1 `Q0–Q5`:** 6 LEDs indicadores de productos sólidos (`01`–`06`), iluminan en selección y parpadean en entrega.
+  - **SR1 `Q6–Q7`, SR2 `Q0`:** 3 LEDs indicadores de bebidas calientes (`07`–`09`), iluminan en selección y parpadean en entrega.
+  - **SR2 `Q1–Q2`:** 2 LEDs de devolución de monedas (`$500` naranja, `$1000` rojo).
+- **Pines reservados:**
+  - **Pines 2, 4 y 7:** Vacíos y reservados para Líquidos (`4` = activación de dispensado, `2` = caudalímetro `INT0`).
+  - **Pines 9, 10, 11, 12, 13 y A3:** Libres para actuadores y sensores de Sólidos.
 
 ---
 
-## 2. Teclado Matricial 4x4 (Membrana)
+## 2. Teclado Matricial 4x4 (Reservado en Bus I2C)
 
-Para marcación directa del código de 2 dígitos de cada producto (ej. "01", "02", "03"):
+Para marcación directa del código de 2 dígitos de cada producto (ej. `"01"` a `"09"`):
 
-- **Componente:** Teclado matricial de membrana 4x4 (16 teclas: '0'..'9', 'A'..'D', '*', '#').
-- **Conexión directa en Arduino Uno:**
-  - **Filas (R1 a R4):** Pines Digitales **6, 7, 8, 9**.
-  - **Columnas (C1 a C4):** Pines Digitales **10, 11, 12, 13**.
-- **Equivalencias de teclas rápidas:**
-  - Las teclas `'0'` a `'9'` marcan el código del producto directamente.
-  - La tecla `'*'` limpia o borra el código que se estaba digitando.
-  - La tecla `'#'` equivale al pulsador **P3** (confirmar).
+- **Bus compartido:** El teclado matricial 4x4 se integrará mediante un expansor **`PCF8574`** conectado en paralelo al mismo bus I2C de la LCD (**A4 SDA / A5 SCL**) con una dirección distinta a `0x27` (por ejemplo `0x20` o `0x21`).
+- En esta rama de simulación con 3 botones y LEDs, el driver `leerTeclado()` queda preparado sin ocupar pines digitales.
 
 ---
 
@@ -76,13 +79,16 @@ Para marcación directa del código de 2 dígitos de cada producto (ej. "01", "0
 | :--- | :--- | :--- |
 | **0 (RX)** | Programación / Monitor Serie | Comunicación Serial inter-módulos |
 | **1 (TX)** | Programación / Monitor Serie | Comunicación Serial inter-módulos |
-| **2 (INT0)** | *Libre* | Señal de pulsos del caudalímetro (Líquidos) |
-| **3 (PWM)** | Buzzer pasivo (`tone()`) | Audio interactivo / Alertas |
-| **4** | Botón Acción (OK / +$500) | Control manual / Ingreso monedas |
-| **5** | Botón Cancelar (Abortar) | Salida de emergencia / Devolución |
-| **6-9** | Teclado Filas (R1 a R4) | Teclado Matricial 4x4 |
-| **10-13** | Teclado Columnas (C1 a C4)| Teclado Matricial 4x4 |
-| **A4 (SDA)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C |
-| **A5 (SCL)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C |
+| **2 (INT0)** | *Reservado Líquidos* | Señal de pulsos del caudalímetro (Líquidos) |
+| **3 (PWM)** | Buzzer pasivo (`tone()`) | Audio interactivo y frecuencias de devolución |
+| **4** | *Reservado Líquidos* | Señal de activación de dispensado (Líquidos) |
+| **5** | Botón 3: Cancelar / Devolución | Devolución de dinero en cualquier momento |
+| **6** | Botón 1: Siguiente / +$500 | Navegación e ingreso de moneda $500 |
+| **7** | *Reservado Líquidos* | Control / sensor adicional de Líquidos |
+| **8** | Botón 2: OK / +$1000 | Confirmar / pagar e ingreso de moneda $1000 |
+| **9-13, A3** | *Libres (6 pines)* | Actuadores reales y sensores de Sólidos |
+| **A0-A2** | Bus LEDs (`2×74HC595`) | 9 LEDs producto + 2 LEDs devolución monedas |
+| **A4 (SDA)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C compartido (LCD `0x27` + Teclado `0x20`) |
+| **A5 (SCL)** | Bus I2C: Pantalla LCD 20x4 | Bus I2C compartido (LCD `0x27` + Teclado `0x20`) |
 | **5V / GND** | Alimentación lógica | Común para pantalla, buzzer y pulsadores |
 

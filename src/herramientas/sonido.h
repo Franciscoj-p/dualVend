@@ -21,5 +21,12 @@ void sonarMoneda();
 // Melodía corta para entrega / despacho de producto
 void sonarEntrega();
 
+// Tonos diferenciados para devolución de monedas ($500 y $1000)
+void sonarDevolucion500();
+void sonarDevolucion1000();
+
+// Easter egg oculto: reproduce melodía sincronizada con los LEDs
+void ejecutarEasterEggLeds();
+
 #endif
 
