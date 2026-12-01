@@ -7,8 +7,8 @@
  * ==============================================================================
  * MÓDULO DE SÓLIDOS / SNACKS (src/solidos.h / solidos.cpp)
  * ==============================================================================
- * Pines libres disponibles para Sólidos: 9, 10, 11, 12, 13 y A3.
- * Códigos de snacks en catálogo: "01" a "06" (2 actuadores reales + 4 LED).
+ * Pines asignados para Sólidos: 9 (TRIG), 10 (ECHO), 11 (Motor 1), 12 (Motor 2), 13 (LED 1), A3 (LED 2).
+ * Códigos de snacks en catálogo: "01".."02" motores DC, "03".."04" LEDs locales, "05".."06" LEDs 74HC595.
  *
  * Funciones que el resto del sistema espera:
  * - iniciarSolidos(): configura los pines de motores y sensores en setup().

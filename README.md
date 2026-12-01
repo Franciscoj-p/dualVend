@@ -1,6 +1,6 @@
 # DualVend — Máquina Expendedora (Taller de Ingeniería II)
 
-Firmware en C++ / Arduino para **Arduino Uno (ATmega328P)** compilado con **PlatformIO** y simulable en **Wokwi**. Diseñado de forma modular para integrar por separado los subsistemas de **Interfaz/Pagos**, **Sólidos**, **Líquidos** y **NFC**.
+Firmware en C++ / Arduino para **Arduino Uno (ATmega328P)** compilado con **PlatformIO** y simulable en **Wokwi**. Diseñado de forma modular para integrar por separado los subsistemas de **Interfaz/Pagos**, **Sólidos** y **Líquidos**.
 
 ---
 
@@ -12,9 +12,9 @@ src/
 ├── tipos.h                # Enums compartidos (Boton, Modo, resultados)
 ├── inventario.h / .cpp    # Catálogo (9 productos), stock y carrito
 ├── seleccion.h / .cpp     # Navegación del catálogo y marcación por código
-├── pagos.h / .cpp         # Cobro con monedas simuladas y espacio para NFC
-├── solidos.h / .cpp       # Simulación de snacks ("01".."06") -> Grupo Sólidos
-├── liquidos.h / .cpp      # Simulación de bebidas ("07".."09") -> Grupo Líquidos
+├── pagos.h / .cpp         # Cobro con monedas simuladas (+$500 / +$1000) y cambio
+├── solidos.h / .cpp       # Motores DC (11,12), LEDs (13,A3) y HC-SR04 (9,10) -> Sólidos
+├── liquidos.h / .cpp      # Control real de bomba (pin 7) y caudalímetro (pin 2) -> Líquidos
 └── interfaz/              # Hardware compartido de usuario
     ├── pantalla.h / .cpp      # LCD 20x4 I2C (0x27)
     ├── entrada.h / .cpp       # 3 pulsadores físicos + teclado 4x4 I2C (0x20)
@@ -31,16 +31,16 @@ src/
 | **0 (RX), 1 (TX)** | Sistema | Monitor Serie (`115200` baud) / carga de código |
 | **2 (INT0)** | **Líquidos** *(reservado)* | Pulsos del caudalímetro |
 | **3 (PWM)** | Interfaz | Buzzer pasivo (`tone()`) |
-| **4** | **Líquidos** *(reservado)* | Señal de activación de dispensado |
+| **4** | **Líquidos** *(reservado)* | Señal auxiliar reservada (`INPUT_PULLUP`) |
 | **5** | Interfaz | Botón 3: Cancelar / Devolución (`INPUT_PULLUP`) |
 | **6** | Interfaz | Botón 1: Siguiente / `+$500` (`INPUT_PULLUP`) |
-| **7** | **Líquidos** *(reservado)* | Control o sensor adicional de Líquidos |
+| **7** | **Líquidos** *(reservado)* | Relé de la bomba (activo en `LOW`) |
 | **8** | Interfaz | Botón 2: OK / Agregar / Pagar / `+$1000` (`INPUT_PULLUP`) |
-| **9, 10, 11, 12, 13, A3** | **Sólidos** *(libres)* | 6 pines disponibles para motores y sensores de snacks |
+| **9, 10** | **Sólidos** | Sensor ultrasónico HC-SR04 (`9=TRIG`, `10=ECHO`) |
+| **11, 12** | **Sólidos** | Motores DC (`11=Motor 1` cod. `"01"`, `12=Motor 2` cod. `"02"`) |
+| **13, A3** | **Sólidos** | LEDs simuladores de motor (`13=LED 1` cod. `"03"`, `A3=LED 2` cod. `"04"`) |
 | **A0, A1, A2** | Interfaz (`2×74HC595`) | `A0=DS`, `A1=SHCP`, `A2=STCP` -> 9 LEDs producto + 2 LEDs devolución |
-| **A4 (SDA), A5 (SCL)** | Bus I2C compartido | LCD 20x4 (`0x27`), Teclado 4x4 PCF8574 (`0x20`), espacio NFC **PN532 (`0x24`)** |
-
-> **Aviso importante sobre NFC:** usar un lector **PN532 por I2C** (dirección `0x24`, conectado a `A4/A5`, **0 pines extra**). Un lector **RC522 por SPI** ocupa los pines `10, 11, 12, 13` (y otro pin para `RST`) y chocaría directamente con los pines libres de **Sólidos**.
+| **A4 (SDA), A5 (SCL)** | Bus I2C compartido | LCD 20x4 (`0x27`) y Teclado 4x4 PCF8574 (`0x20`) |
 
 ---
 
@@ -49,25 +49,16 @@ src/
 Cada integrante trabaja únicamente en su módulo sin necesidad de modificar `main.cpp` ni `interfaz/`:
 
 ### Grupo de Sólidos (`src/solidos.cpp`)
-- Pines libres disponibles: **`9, 10, 11, 12, 13 y A3`**.
-- Códigos asignados en inventario: **`"01"` a `"06"`** (2 actuadores reales + 4 simulados con los LEDs existentes).
-- Editar solamente:
-  1. `iniciarSolidos()`: configurar `pinMode()` de motores, fines de carrera o sensores de caída.
-  2. `dispensarSolido(const char* codigo, const char* nombreProducto)`: accionar el mecanismo según `codigo` y retornar `true` si el snack cayó, o `false` si hubo atasco/falla.
+- Pines asignados: **`9` (`TRIG`), `10` (`ECHO`), `11` (`MOTOR_1`), `12` (`MOTOR_2`), `13` (`LED_1`), `A3` (`LED_2`)**.
+- Integrado por código: `"01"` → `MOTOR_1`, `"02"` → `MOTOR_2`, `"03"` → `LED_1`, `"04"` → `LED_2`, y `"05"`/`"06"` simulados con su LED del `74HC595`. Pendiente ajuste fino del retorno de `comprobarProducto()` (HC-SR04).
 
 ### Grupo de Líquidos (`src/liquidos.cpp`)
-- Pines reservados exclusivos: **`2` (`INT0` caudalímetro)**, **`4` (activación)** y **`7` (extra)**.
+- Pines asignados: **`2` (`INT0` caudalímetro)**, **`7` (relé de bomba, activo en `LOW`)** y **`4` (reservado `INPUT_PULLUP`)**.
+- Ya integrado con dosificación a `250 ml` (`5.88 pulsos/ml`) y corte de seguridad a los `5 s` sin flujo.
 - Códigos asignados en inventario: **`"07"` (Cafe)**, **`"08"` (ChocoCal)**, **`"09"` (Aromatica)**.
-- Editar solamente:
-  1. `iniciarLiquidos()`: configurar `pinMode()` de los pines `2, 4, 7`.
-  2. `dispensarLiquido(const char* codigo, const char* nombreProducto)`: activar el pin `4`, medir volumen/tiempo con el pin `2` y retornar `true` si sirvió bien o `false` si faltó líquido.
 
-### Integrante de Pagos / NFC (`src/pagos.cpp` + `platformio.ini`)
-- Hardware recomendado: **PN532 por I2C (`0x24`)** en `A4/A5`.
-- Editar solamente:
-  1. `platformio.ini`: agregar la librería NFC en `lib_deps` (si se usa una externa).
-  2. `configurarPagos()`: inicializar el lector NFC una sola vez al arrancar (`setup()`).
-  3. `leerPagoNFC(uint32_t montoACobrar)`: detectar la tarjeta, validar saldo/UID, descontar `montoACobrar` y retornar `true` cuando el pago quede aprobado.
+### Módulo de Pagos (`src/pagos.cpp`)
+- Ya implementado y funcional con monedas simuladas (`B1` / tecla `1` = `+$500`, `B2` / tecla `2` = `+$1000`) y devolución de cambio visual/sonora en los LEDs `74HC595` y buzzer.
 
 ---
 
@@ -83,14 +74,23 @@ Cada integrante trabaja únicamente en su módulo sin necesidad de modificar `ma
 
 ---
 
-## 5. Comandos PlatformIO
+## 5. Comandos PlatformIO (Entornos de Prueba y Producción)
 
 ```bash
-# Compilar firmware
-pio run
+# Producción (todo real: Sólidos y Líquidos reales)
+pio run -e uno -t upload
 
-# Compilar y subir al Arduino Uno conectado
-pio run -t upload
+# Solo Interfaz/Pagos (Sólidos y Líquidos simulados en LCD/Serial)
+pio run -e solo_interfaz -t upload
+
+# Prueba de Sólidos real (Líquidos simulado)
+pio run -e prueba_solidos -t upload
+
+# Prueba de Líquidos real (Sólidos simulado)
+pio run -e prueba_liquidos -t upload
+
+# Compilar los 4 entornos
+pio run -e uno -e solo_interfaz -e prueba_solidos -e prueba_liquidos
 
 # Abrir monitor serie (115200 baud)
 pio device monitor

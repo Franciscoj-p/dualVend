@@ -58,12 +58,10 @@ Funciones principales:
 
 ---
 
-## 4. Módulo de Pagos y NFC (`src/pagos.h`)
+## 4. Módulo de Pagos (`src/pagos.h`)
 
-- `void configurarPagos()`: llamado una sola vez en `setup()`. Espacio reservado para inicializar el lector NFC (recomendado **PN532 I2C `0x24`**).
 - `void iniciarPago(uint32_t montoTotal)`: inicia el cobro con el total del carrito.
 - `ResultadoPago procesarPago(Boton boton, char tecla)`:
-  - Evalúa primero `leerPagoNFC(totalACobrar)` en `src/pagos.cpp`.
   - Suma `+$500` (`BOTON_SIG_500` o `'1'`) y `+$1000` (`BOTON_OK_1000` o `'2'`).
   - Devuelve `PAGO_EN_CURSO`, `PAGO_EXITOSO` o `PAGO_CANCELADO`.
 

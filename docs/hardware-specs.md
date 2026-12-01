@@ -43,8 +43,8 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
   - **SR1 `Q6–Q7`, SR2 `Q0`:** 3 LEDs indicadores de bebidas calientes (`07`–`09`), iluminan en selección y parpadean en entrega.
   - **SR2 `Q1–Q2`:** 2 LEDs de devolución de monedas (`$500` naranja, `$1000` rojo).
 - **Pines reservados:**
-  - **Pines 2, 4 y 7:** Vacíos y reservados para Líquidos (`4` = activación de dispensado, `2` = caudalímetro `INT0`).
-  - **Pines 9, 10, 11, 12, 13 y A3:** Libres para actuadores y sensores de Sólidos.
+  - **Pines 2, 4 y 7:** Líquidos (`2` = caudalímetro `INT0`, `7` = relé bomba activo en `LOW`, `4` = auxiliar `INPUT_PULLUP`).
+  - **Pines 9, 10, 11, 12, 13 y A3:** Sólidos (`9=TRIG`, `10=ECHO`, `11=MOTOR_1`, `12=MOTOR_2`, `13=LED_1`, `A3=LED_2`).
 
 ---
 
@@ -60,17 +60,15 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 ## 3. Componentes para Integración por Módulo
 
 ### 3.1. Subsistema de Entrega de Sólidos (Snacks)
-- Pines libres disponibles: **`9, 10, 11, 12, 13 y A3`**.
-- Códigos `"01"` a `"06"` en `src/solidos.cpp` (2 actuadores reales + 4 simulados con LEDs).
+- Pines asignados: **`9` (`TRIG`), `10` (`ECHO`), `11` (`MOTOR_1`), `12` (`MOTOR_2`), `13` (`LED_1`), `A3` (`LED_2`)**.
+- Códigos `"01"`–`"02"` activan `MOTOR_1`/`MOTOR_2`, `"03"`–`"04"` activan `LED_1`/`LED_2` y `"05"`–`"06"` usan los LEDs del `74HC595` (`src/solidos.cpp`).
 
 ### 3.2. Subsistema de Entrega de Líquidos (Bebidas)
-- Pines reservados exclusivos: **`2` (`INT0` caudalímetro)**, **`4` (activación de dispensado)** y **`7` (extra)**.
-- Códigos `"07"` a `"09"` en `src/liquidos.cpp`.
+- Pines asignados: **`2` (`INT0` caudalímetro)**, **`7` (relé de bomba, activo en `LOW`)** y **`4` (auxiliar `INPUT_PULLUP`)**.
+- Códigos `"07"` a `"09"` en `src/liquidos.cpp` (dosificación `250 ml` a `5.88 pulsos/ml` con corte de seguridad a los `5 s` sin flujo).
 
-### 3.3. Subsistema de Pagos y NFC
-- Recomendado: lector **PN532 por I2C** (dirección `0x24`, conectado en `A4/A5` -> **0 pines extra**).
-- Evitar **RC522 por SPI**, porque usa pines `10, 11, 12, 13` y choca con **Sólidos**.
-- Simulación actual con Botón 1 (`+$500`), Botón 2 (`+$1000`) y 2 LEDs de devolución.
+### 3.3. Subsistema de Pagos
+- Simulación con Botón 1 (`+$500`), Botón 2 (`+$1000`) y 2 LEDs de devolución (`SR2 Q1–Q2`).
 
 ---
 
@@ -82,14 +80,16 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 | **1 (TX)** | Programación / Monitor Serie | Monitor Serie (`115200`) |
 | **2 (INT0)** | *Reservado Líquidos* | Señal de pulsos del caudalímetro (Líquidos) |
 | **3 (PWM)** | Buzzer pasivo (`tone()`) | Audio interactivo y frecuencias de devolución |
-| **4** | *Reservado Líquidos* | Señal de activación de dispensado (Líquidos) |
+| **4** | **Líquidos** | Señal auxiliar reservada (`INPUT_PULLUP`) |
 | **5** | Botón 3: Cancelar / Devolución | Devolución de dinero en cualquier momento |
 | **6** | Botón 1: Siguiente / +$500 | Navegación e ingreso de moneda $500 |
-| **7** | *Reservado Líquidos* | Control / sensor adicional de Líquidos |
+| **7** | **Líquidos** | Relé de bomba (activo en `LOW`) |
 | **8** | Botón 2: OK / +$1000 | Confirmar / pagar e ingreso de moneda $1000 |
-| **9-13, A3** | *Libres (6 pines)* | Actuadores reales y sensores de Sólidos |
+| **9-10** | **Sólidos** | Sensor ultrasónico HC-SR04 (`9=TRIG`, `10=ECHO`) |
+| **11-12** | **Sólidos** | Motores DC (`11=MOTOR_1`, `12=MOTOR_2`) |
+| **13, A3** | **Sólidos** | LEDs simuladores de motor (`13=LED_1`, `A3=LED_2`) |
 | **A0-A2** | Bus LEDs (`2×74HC595`) | 9 LEDs producto + 2 LEDs devolución monedas |
-| **A4 (SDA)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | + Lector NFC PN532 I2C (`0x24`) |
-| **A5 (SCL)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | + Lector NFC PN532 I2C (`0x24`) |
+| **A4 (SDA)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | Bus compartido pantalla y teclado |
+| **A5 (SCL)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | Bus compartido pantalla y teclado |
 | **5V / GND** | Alimentación lógica | Común para pantalla, teclado, 74HC595, buzzer y botones |
 

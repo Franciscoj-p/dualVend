@@ -1,39 +1,162 @@
 #include "liquidos.h"
 #include "interfaz/pantalla.h"
+#include "interfaz/entrada.h"
 
-// Pines reservados para el grupo de Líquidos:
-// const uint8_t PIN_LIQ_CAUDALIMETRO = 2; // INT0
-// const uint8_t PIN_LIQ_ACTIVAR      = 4; // Activación de dispensado
-// const uint8_t PIN_LIQ_EXTRA        = 7; // Control / sensor adicional
+static const float CANTIDAD_OBJETIVO_ML = 250.0f; // Objetivo en mililitros
+
+static void actualizarProgresoLCD(uint16_t actualMl, uint16_t objetivoMl) {
+  char linea[21];
+  snprintf_P(linea, sizeof(linea), PSTR("Progreso: %3u/%3u ml"), actualMl, objetivoMl);
+  escribirLinea(2, linea);
+}
+
+static void mostrarInicioLiquidoLCD(const char* codigo, const char* nombreProducto) {
+  char linea2[21];
+  snprintf_P(linea2, sizeof(linea2), PSTR("[%s] %.15s"),
+             codigo ? codigo : "--",
+             nombreProducto ? nombreProducto : "Bebida");
+
+  limpiarPantalla();
+  escribirLinea(0, F("Sirviendo Bebida..."));
+  escribirLinea(1, linea2);
+  actualizarProgresoLCD(0, (uint16_t)CANTIDAD_OBJETIVO_ML);
+  escribirLinea(3, F("B3: Parada emerg."));
+}
+
+#ifdef SIMULAR_LIQUIDOS
 
 void iniciarLiquidos() {
-  // Configurar aquí pinMode() para los pines 2, 4 y 7.
-  // Ejemplo:
-  // pinMode(PIN_LIQ_ACTIVAR, OUTPUT);
-  // digitalWrite(PIN_LIQ_ACTIVAR, LOW);
-  // pinMode(PIN_LIQ_CAUDALIMETRO, INPUT_PULLUP);
-  Serial.println(F("[LIQUIDOS] Simulacion lista (pines reservados: 2, 4, 7)"));
+  Serial.print(F("[LIQUIDOS][SIM] Modo simulacion activo ("));
+  Serial.print(CANTIDAD_OBJETIVO_ML, 1);
+  Serial.println(F(" ml virtuales)"));
 }
 
 bool dispensarLiquido(const char* codigo, const char* nombreProducto) {
-  // Reemplazar esta simulación con la activación real en el pin 4
-  // y la medición por tiempo o caudalímetro en el pin 2.
-  // Códigos de bebidas calientes: "07", "08" y "09".
-  // Ejemplo:
-  // digitalWrite(PIN_LIQ_ACTIVAR, HIGH);
-  // ... contar pulsos del pin 2 o esperar tiempo calibrado ...
-  // digitalWrite(PIN_LIQ_ACTIVAR, LOW);
-  // return true; // o false si faltó líquido o falló el sensor
-
-  Serial.print(F("[LIQUIDOS] Simulando bebida ["));
+  Serial.print(F("[LIQUIDOS][SIM] Sirviendo ["));
   Serial.print(codigo ? codigo : "--");
   Serial.print(F("] "));
   Serial.println(nombreProducto ? nombreProducto : "Bebida");
 
-  char linea2[21];
-  snprintf(linea2, sizeof(linea2), "[%s] %.15s",
-           codigo ? codigo : "--",
-           nombreProducto ? nombreProducto : "Bebida");
-  mostrarMensajeTemporal("Sirviendo Bebida...", linea2, 800, "Simulacion Liquidos", "");
+  mostrarInicioLiquidoLCD(codigo, nombreProducto);
+
+  const uint16_t objetivo = (uint16_t)CANTIDAD_OBJETIVO_ML;
+  for (uint16_t ml = 50; ml <= objetivo; ml += 50) {
+    delay(250);
+    if (botonCancelarPresionado()) {
+      Serial.println(F("[LIQUIDOS][SIM] Parada de emergencia por usuario (B3)."));
+      return false;
+    }
+    actualizarProgresoLCD(ml, objetivo);
+    Serial.print(F("[LIQUIDOS][SIM] Progreso: "));
+    Serial.print(ml);
+    Serial.print(F(" / "));
+    Serial.print(objetivo);
+    Serial.println(F(" ml"));
+  }
+
   return true;
 }
+
+#else
+
+// Pines reservados para el módulo de Líquidos
+static const uint8_t PIN_SENSOR_FLUJO = 2; // Pin D2 (INT0) -> caudalímetro
+static const uint8_t PIN_SENAL_INICIO = 4; // Pin D4 reservado -> señal auxiliar
+static const uint8_t PIN_RELE         = 7; // Pin D7 -> IN1 módulo relés (LOW = encendido)
+
+// Parámetros de calibración y seguridad (adaptados de RAWliquidos)
+static const float FACTOR_CALIBRACION           = 5.88f;  // Pulsos por mililitro
+static const unsigned long TIEMPO_MAX_SIN_FLUJO = 5000UL; // 5 s sin flujo -> apagado seguro
+
+static volatile unsigned long contadorPulsos = 0;
+
+static void contarPulso() {
+  contadorPulsos++;
+}
+
+void iniciarLiquidos() {
+  // Asegura que el relé inicie apagado (HIGH) antes de habilitar salida
+  digitalWrite(PIN_RELE, HIGH);
+  pinMode(PIN_RELE, OUTPUT);
+
+  pinMode(PIN_SENAL_INICIO, INPUT_PULLUP);
+  pinMode(PIN_SENSOR_FLUJO, INPUT_PULLUP);
+  attachInterrupt(digitalPinToInterrupt(PIN_SENSOR_FLUJO), contarPulso, RISING);
+
+  Serial.print(F("[LIQUIDOS] Sistema de dosificacion listo. Objetivo: "));
+  Serial.print(CANTIDAD_OBJETIVO_ML, 1);
+  Serial.println(F(" ml"));
+}
+
+bool dispensarLiquido(const char* codigo, const char* nombreProducto) {
+  noInterrupts();
+  contadorPulsos = 0;
+  interrupts();
+
+  unsigned long pulsosAnteriores = 0;
+  unsigned long ultimoTiempoFlujo = millis();
+  unsigned long ultimoReporte = 0;
+
+  Serial.print(F("[LIQUIDOS] Iniciando bomba para ["));
+  Serial.print(codigo ? codigo : "--");
+  Serial.print(F("] "));
+  Serial.println(nombreProducto ? nombreProducto : "Bebida");
+
+  mostrarInicioLiquidoLCD(codigo, nombreProducto);
+
+  digitalWrite(PIN_RELE, LOW); // Activa el relé K1 (LOW trigger)
+
+  while (true) {
+    // Parada de emergencia con botón Cancelar (Pin 5)
+    if (botonCancelarPresionado()) {
+      digitalWrite(PIN_RELE, HIGH);
+      Serial.println(F("[LIQUIDOS] Parada de emergencia por usuario (B3)."));
+      return false;
+    }
+
+    // Lectura atómica del contador de pulsos
+    noInterrupts();
+    unsigned long pulsosActuales = contadorPulsos;
+    interrupts();
+
+    float volumenActual_ml = (float)pulsosActuales / FACTOR_CALIBRACION;
+
+    // Verificar si sigue entrando flujo
+    if (pulsosActuales > pulsosAnteriores) {
+      pulsosAnteriores = pulsosActuales;
+      ultimoTiempoFlujo = millis();
+    }
+
+    // Seguridad: apagar si pasan 5 s sin pulsos (tanque vacío o manguera tapada)
+    if (millis() - ultimoTiempoFlujo >= TIEMPO_MAX_SIN_FLUJO) {
+      digitalWrite(PIN_RELE, HIGH);
+      Serial.println(F("[LIQUIDOS][ALERTA] Bomba detenida por seguridad: No se detecta flujo."));
+      return false;
+    }
+
+    // Verificar si se alcanzó el volumen objetivo
+    if (volumenActual_ml >= CANTIDAD_OBJETIVO_ML) {
+      digitalWrite(PIN_RELE, HIGH);
+      actualizarProgresoLCD((uint16_t)CANTIDAD_OBJETIVO_ML, (uint16_t)CANTIDAD_OBJETIVO_ML);
+      Serial.print(F("[LIQUIDOS][COMPLETADO] Volumen: "));
+      Serial.print(volumenActual_ml, 1);
+      Serial.print(F(" ml (Pulsos: "));
+      Serial.print(pulsosActuales);
+      Serial.println(')');
+      return true;
+    }
+
+    // Reportar progreso cada 250 ms sin limpiar toda la pantalla
+    if (millis() - ultimoReporte >= 250UL) {
+      ultimoReporte = millis();
+      actualizarProgresoLCD((uint16_t)volumenActual_ml, (uint16_t)CANTIDAD_OBJETIVO_ML);
+      Serial.print(F("[LIQUIDOS] Dispensando: "));
+      Serial.print(volumenActual_ml, 1);
+      Serial.print(F(" / "));
+      Serial.print(CANTIDAD_OBJETIVO_ML, 1);
+      Serial.println(F(" ml"));
+    }
+  }
+}
+
+#endif

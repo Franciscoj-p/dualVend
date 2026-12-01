@@ -10,7 +10,7 @@ src/
 ├── tipos.h                --> Enums compartidos (Boton, Modo, resultados)
 ├── inventario.h / .cpp    --> Catálogo (9 productos), stock y carrito
 ├── seleccion.h / .cpp     --> Lógica de navegación del catálogo y carrito
-├── pagos.h / .cpp         --> Cobro con monedas simuladas y espacio para NFC
+├── pagos.h / .cpp         --> Cobro con monedas simuladas (+$500 / +$1000) y cambio
 ├── solidos.h / .cpp       --> Subsistema de snacks ("01".."06")
 ├── liquidos.h / .cpp      --> Subsistema de bebidas ("07".."09")
 └── interfaz/              --> Drivers de hardware de interfaz
@@ -27,9 +27,9 @@ src/
 - **Interfaz y Selección (`src/interfaz/`, `src/seleccion.cpp`, `src/inventario.cpp`):**
   - Manejan pantalla LCD 20x4, teclado 4x4 I2C, pulsadores, LEDs y buzzer.
   - Al confirmar pedido, `procesarSeleccion()` devuelve `SELECCION_LISTO_IR_A_PAGOS`.
-- **Integrante de Pagos / NFC (`src/pagos.cpp`):**
-  - Gestiona `configurarPagos()` (espacio reservado para inicializar NFC) y `procesarPago()`.
-  - Recibe monedas simuladas (`+$500` / `+$1000`) o pago por tarjeta NFC (`leerPagoNFC()`).
+- **Módulo de Pagos (`src/pagos.cpp`):**
+  - Gestiona `iniciarPago()` y `procesarPago()`.
+  - Recibe monedas simuladas (`+$500` / `+$1000`) y muestra cambio/devolución.
   - Al completar el cobro devuelve `PAGO_EXITOSO`.
 - **Grupo de Sólidos (`src/solidos.cpp`):**
   - Dueños de los pines libres `9–13, A3` para motores y sensores de snacks (`"01".."06"`).

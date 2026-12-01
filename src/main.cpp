@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <Wire.h>
 #include "tipos.h"
 #include "inventario.h"
 #include "seleccion.h"
@@ -50,7 +51,11 @@ static void ejecutarEntregaProductos() {
           animarDispensadoProducto(i, 600);
         } else {
           sonarError();
-          mostrarMensajeTemporal("  ERROR DE ENTREGA  ", p->nombre, 1500, "Verifique mecanismo", "");
+          limpiarPantalla();
+          escribirLinea(0, F("  ERROR DE ENTREGA  "));
+          escribirLinea(1, p->nombre);
+          escribirLinea(2, F("Verifique mecanismo"));
+          delay(1500);
         }
       }
     }
@@ -59,11 +64,15 @@ static void ejecutarEntregaProductos() {
   iluminarProductoSeleccionado(-1);
   descontarStockVendido();
   sonarEntrega();
-  mostrarMensajeTemporal("====================", "   MUCHAS GRACIAS   ", 1800, "  POR SU COMPRA!    ", "====================");
+  mostrarMensajeTemporal(F("===================="), F("   MUCHAS GRACIAS   "), 1800,
+                         F("  POR SU COMPRA!    "), F("===================="));
 }
 
 void setup() {
   Serial.begin(115200);
+
+  Wire.begin();
+  Wire.setWireTimeout(25000, true);
 
   // Inicialización de hardware compartido de interfaz
   iniciarPantalla();
@@ -73,7 +82,6 @@ void setup() {
 
   // Inicialización de inventario y módulos lógicos/mecánicos
   iniciarInventario();
-  configurarPagos();
   iniciarSolidos();
   iniciarLiquidos();
 
@@ -89,10 +97,10 @@ void loop() {
 
   // Easter egg oculto (*77#)
   if (tecla != '\0' && detectarCodigoSecreto(tecla)) {
-    mostrarLineas("********************",
-                  "   MODO SECRETO!    ",
-                  "   DualVend Party   ",
-                  "********************");
+    mostrarLineas(F("********************"),
+                  F("   MODO SECRETO!    "),
+                  F("   DualVend Party   "),
+                  F("********************"));
     ejecutarEasterEggLeds();
     vaciarCarrito();
     reiniciarSaldoPago();
@@ -111,12 +119,18 @@ void loop() {
       if (modoActual == MODO_COBRO && obtenerSaldoIngresado() > 0) {
         uint32_t saldo = obtenerSaldoIngresado();
         char lineaSaldo[21];
-        snprintf(lineaSaldo, sizeof(lineaSaldo), "Devolviendo $%lu", (unsigned long)saldo);
-        mostrarLineas(" OPERACION CANCEL.  ", lineaSaldo, " Retire sus monedas ", " Vuelva a intentar  ");
+        snprintf_P(lineaSaldo, sizeof(lineaSaldo), PSTR("Devolviendo $%lu"), (unsigned long)saldo);
+        limpiarPantalla();
+        escribirLinea(0, F(" OPERACION CANCEL.  "));
+        escribirLinea(1, lineaSaldo);
+        escribirLinea(2, F(" Retire sus monedas "));
+        escribirLinea(3, F(" Vuelva a intentar  "));
         mostrarDevolucionMonedas(saldo);
+        delay(1800);
         reiniciarSaldoPago();
       } else {
-        mostrarMensajeTemporal(" OPERACION CANCEL.  ", " Pedido cancelado   ", 1500, " Sin saldo ingresado", " Vuelva a intentar  ");
+        mostrarMensajeTemporal(F(" OPERACION CANCEL.  "), F(" Pedido cancelado   "), 1500,
+                               F(" Sin saldo ingresado"), F(" Vuelva a intentar  "));
       }
 
       vaciarCarrito();
@@ -131,10 +145,10 @@ void loop() {
     // --- ESTADO 1: BIENVENIDA ---
     case MODO_BIENVENIDA:
       if (!pantallaBienvenidaLista) {
-        mostrarLineas("********************",
-                      "    DUALVEND 2.0    ",
-                      "  Snacks & Bebidas  ",
-                      " [B1/B2] Iniciar    ");
+        mostrarLineas(F("********************"),
+                      F("    DUALVEND 2.0    "),
+                      F("  Snacks & Bebidas  "),
+                      F(" [B1/B2] Iniciar    "));
         pantallaBienvenidaLista = true;
       }
       if (boton == BOTON_SIG_500 || boton == BOTON_OK_1000 || tecla != '\0') {
@@ -154,7 +168,7 @@ void loop() {
       }
       break;
 
-    // --- ESTADO 3: COBRO Y RECEPCIÓN DE DINERO / NFC ---
+    // --- ESTADO 3: COBRO Y RECEPCIÓN DE DINERO ---
     case MODO_COBRO: {
       ResultadoPago res = procesarPago(boton, tecla);
       if (res == PAGO_EXITOSO) {

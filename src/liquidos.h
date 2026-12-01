@@ -9,8 +9,8 @@
  * ==============================================================================
  * Pines reservados exclusivos para Líquidos:
  * - Pin 2 (INT0): pulsos del caudalímetro.
- * - Pin 4: señal de activación de dispensado (bomba / electroválvula).
- * - Pin 7: control o sensor adicional.
+ * - Pin 4: señal auxiliar reservada (INPUT_PULLUP).
+ * - Pin 7: relé de la bomba (activo en LOW).
  *
  * Códigos de bebidas en catálogo: "07" (Cafe), "08" (ChocoCal), "09" (Aromatica).
  *

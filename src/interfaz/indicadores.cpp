@@ -72,11 +72,11 @@ static void pulsarLedMoneda(uint8_t bitLed, bool esMil) {
   } else {
     sonarDevolucion500();
   }
-  delay(220);
+  delay(320);
 
   bitClear(estadoLeds, bitLed);
   actualizarRegistro();
-  delay(120);
+  delay(180);
 }
 
 void mostrarDevolucionMonedas(uint32_t montoADevolver) {

@@ -38,40 +38,42 @@ static void dibujarPantallaSeleccion() {
   if (!pantallaSucia) return;
   pantallaSucia = false;
 
-  char linea1[21];
-  char linea2[21];
-  char linea3[21];
-  char linea4[21];
+  char linea[21];
+  limpiarPantalla();
 
   if (submodo == SUBMODO_CATALOGO) {
     Producto* p = obtenerProductoPorIndice(indiceActual);
-    
+
     // Fila 0: Código y Nombre del producto
-    snprintf(linea1, sizeof(linea1), "Cod:[%-2s] %-11s", 
-             bufferCodigo, 
-             p ? p->nombre : "???");
+    snprintf_P(linea, sizeof(linea), PSTR("Cod:[%-2s] %-11s"),
+               bufferCodigo,
+               p ? p->nombre : "???");
+    escribirLinea(0, linea);
 
     // Fila 1: Precio unitario
-    snprintf(linea2, sizeof(linea2), "Precio:  $%lu", 
-             p ? (unsigned long)p->precio : 0UL);
+    snprintf_P(linea, sizeof(linea), PSTR("Precio:  $%lu"),
+               p ? (unsigned long)p->precio : 0UL);
+    escribirLinea(1, linea);
 
     // Fila 2: Disponibilidad y lo que lleva agregado en el pedido (máx. 20 chars)
-    snprintf(linea3, sizeof(linea3), "Disp:%-2u  Carrito:%-2u", 
-             obtenerStockDisponible(indiceActual),
-             p ? p->enCarrito : 0);
+    snprintf_P(linea, sizeof(linea), PSTR("Disp:%-2u  Carrito:%-2u"),
+               obtenerStockDisponible(indiceActual),
+               p ? p->enCarrito : 0);
+    escribirLinea(2, linea);
 
     // Fila 3: Instrucciones en pantalla
-    snprintf(linea4, sizeof(linea4), "B1:Sig       B2:Add");
-
-    mostrarLineas(linea1, linea2, linea3, linea4);
-  } 
+    escribirLinea(3, F("B1:Sig       B2:Add"));
+  }
   else if (submodo == SUBMODO_PREGUNTA_CARRITO) {
-    snprintf(linea1, sizeof(linea1), "=== TU CARRITO ===");
-    snprintf(linea2, sizeof(linea2), "Items: %-2u unidades", calcularCantidadTotalCarrito());
-    snprintf(linea3, sizeof(linea3), "Total: $%7lu", (unsigned long)calcularTotalCarrito());
-    snprintf(linea4, sizeof(linea4), "B1:+Otro   B2:Pagar");
+    escribirLinea(0, F("=== TU CARRITO ==="));
 
-    mostrarLineas(linea1, linea2, linea3, linea4);
+    snprintf_P(linea, sizeof(linea), PSTR("Items: %-2u unidades"), calcularCantidadTotalCarrito());
+    escribirLinea(1, linea);
+
+    snprintf_P(linea, sizeof(linea), PSTR("Total: $%7lu"), (unsigned long)calcularTotalCarrito());
+    escribirLinea(2, linea);
+
+    escribirLinea(3, F("B1:+Otro   B2:Pagar"));
   }
 }
 
@@ -133,13 +135,19 @@ ResultadoSeleccion procesarSeleccion(Boton boton, char tecla) {
         sonarAceptado();
         Producto* p = obtenerProductoPorIndice(indiceActual);
         char msg[21];
-        snprintf(msg, sizeof(msg), "+1 %s", p ? p->nombre : "");
-        mostrarMensajeTemporal(" Producto Agregado! ", msg, 900, "Agregado a tu pedido", "Espere un momento...");
+        snprintf_P(msg, sizeof(msg), PSTR("+1 %s"), p ? p->nombre : "");
+        limpiarPantalla();
+        escribirLinea(0, F(" Producto Agregado! "));
+        escribirLinea(1, msg);
+        escribirLinea(2, F("Agregado a tu pedido"));
+        escribirLinea(3, F("Espere un momento..."));
+        delay(900);
         iluminarProductoSeleccionado(-1);
         submodo = SUBMODO_PREGUNTA_CARRITO;
       } else {
         sonarError();
-        mostrarMensajeTemporal("  SIN STOCK DISP!   ", "  Elija otro item   ", 1200, "No quedan disponibles", "");
+        mostrarMensajeTemporal(F("  SIN STOCK DISP!   "), F("  Elija otro item   "), 1200,
+                               F("No quedan unidades  "));
       }
       pantallaSucia = true;
     }
