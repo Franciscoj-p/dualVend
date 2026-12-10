@@ -43,11 +43,16 @@ static void dibujarPantallaPagos() {
   snprintf_P(linea, sizeof(linea), PSTR("Ingreso: $%7lu"), (unsigned long)saldoIngresado);
   escribirLinea(2, linea);
 
-  escribirLinea(3, F("B1:+$500  B2:+$1000"));
+  if (saldoIngresado >= totalACobrar) {
+    escribirLinea(3, F("#:PAGAR  (+500/1000)"));
+  } else {
+    escribirLinea(3, F("B1:+$500  B2:+$1000"));
+  }
 }
 
 ResultadoPago procesarPago(Boton boton, char tecla) {
-  // 1. Simulación con pulsadores físicos obligatorios ($500 y $1000) o teclas 1/2
+  // 1. Simulación con pulsadores físicos ($500 y $1000) o teclas 1/2
+  // Permite seguir acumulando sobresaldo hasta confirmar con '#'
   if (boton == BOTON_SIG_500 || tecla == '1') {
     saldoIngresado += 500;
     sonarMoneda();
@@ -60,31 +65,36 @@ ResultadoPago procesarPago(Boton boton, char tecla) {
     pantallaSucia = true;
     Serial.print(F("[PAGOS] Moneda ingresada: +$1000. Saldo actual: $"));
     Serial.println(saldoIngresado);
-  }
+  } else if (tecla == '#') {
+    // 2. Confirmar pago solo cuando el usuario presione '#'
+    if (saldoIngresado >= totalACobrar) {
+      uint32_t cambio = saldoIngresado - totalACobrar;
+      sonarAceptado();
+      Serial.println(F("[PAGOS] Cobro completado con exito!"));
 
-  // 2. Si el saldo cubre el valor de la compra
-  if (saldoIngresado >= totalACobrar) {
-    uint32_t cambio = saldoIngresado - totalACobrar;
-    sonarAceptado();
-    Serial.println(F("[PAGOS] Cobro completado con exito!"));
+      if (cambio > 0) {
+        char lineaCambio[21];
+        snprintf_P(lineaCambio, sizeof(lineaCambio), PSTR("Cambio: $%lu"), (unsigned long)cambio);
+        limpiarPantalla();
+        escribirLinea(0, F("   PAGO EXITOSO!    "));
+        escribirLinea(1, lineaCambio);
+        escribirLinea(2, F("Devolviendo monedas "));
+        escribirLinea(3, F("Espere un momento..."));
+        mostrarDevolucionMonedas(cambio);
+        delay(1800);
+      } else {
+        mostrarMensajeTemporal(F("   PAGO EXITOSO!    "), F("  Despachando orden "), 1200,
+                               F("Espere en bandeja..."), F("Gracias x su compra "));
+      }
 
-    if (cambio > 0) {
-      char lineaCambio[21];
-      snprintf_P(lineaCambio, sizeof(lineaCambio), PSTR("Cambio: $%lu"), (unsigned long)cambio);
-      limpiarPantalla();
-      escribirLinea(0, F("   PAGO EXITOSO!    "));
-      escribirLinea(1, lineaCambio);
-      escribirLinea(2, F("Devolviendo monedas "));
-      escribirLinea(3, F("Espere un momento..."));
-      mostrarDevolucionMonedas(cambio);
-      delay(1800);
+      saldoIngresado = 0;
+      return PAGO_EXITOSO;
     } else {
-      mostrarMensajeTemporal(F("   PAGO EXITOSO!    "), F("  Despachando orden "), 1200,
-                             F("Espere en bandeja..."), F("Gracias x su compra "));
+      sonarError();
+      Serial.println(F("[PAGOS] Saldo insuficiente para confirmar."));
+      mostrarMensajeTemporal(F("  SALDO INSUFICIENTE"), F("Ingrese mas dinero"), 1000);
+      pantallaSucia = true;
     }
-
-    saldoIngresado = 0;
-    return PAGO_EXITOSO;
   }
 
   // Refrescar LCD si cambió el saldo

@@ -44,7 +44,7 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
   - **SR2 `Q1–Q2`:** 2 LEDs de devolución de monedas (`$500` naranja, `$1000` rojo).
 - **Pines reservados:**
   - **Pines 2, 4 y 7:** Líquidos (`2` = caudalímetro `INT0`, `7` = relé bomba activo en `LOW`, `4` = auxiliar `INPUT_PULLUP`).
-  - **Pines 9, 10, 11, 12, 13 y A3:** Sólidos (`9=TRIG`, `10=ECHO`, `11=MOTOR_1`, `12=MOTOR_2`, `13=LED_1`, `A3=LED_2`).
+  - **Pines 9, 10, 11, 12, 13 y A3:** Sólidos (`11=MOTOR_1`, `9=MOTOR_2`, `13=LED_1`, `A3=LED_2`, `12=TRIG`, `10=ECHO`).
 
 ---
 
@@ -60,7 +60,7 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 ## 3. Componentes para Integración por Módulo
 
 ### 3.1. Subsistema de Entrega de Sólidos (Snacks)
-- Pines asignados: **`9` (`TRIG`), `10` (`ECHO`), `11` (`MOTOR_1`), `12` (`MOTOR_2`), `13` (`LED_1`), `A3` (`LED_2`)**.
+- Pines asignados: **`11` (`MOTOR_1` PWM), `9` (`MOTOR_2` PWM), `13` (`LED_1`), `A3` (`LED_2`), `12` (`TRIG`), `10` (`ECHO`)**.
 - Códigos `"01"`–`"02"` activan `MOTOR_1`/`MOTOR_2`, `"03"`–`"04"` activan `LED_1`/`LED_2` y `"05"`–`"06"` usan los LEDs del `74HC595` (`src/solidos.cpp`).
 
 ### 3.2. Subsistema de Entrega de Líquidos (Bebidas)
@@ -85,8 +85,8 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 | **6** | Botón 1: Siguiente / +$500 | Navegación e ingreso de moneda $500 |
 | **7** | **Líquidos** | Relé de bomba (activo en `LOW`) |
 | **8** | Botón 2: OK / +$1000 | Confirmar / pagar e ingreso de moneda $1000 |
-| **9-10** | **Sólidos** | Sensor ultrasónico HC-SR04 (`9=TRIG`, `10=ECHO`) |
-| **11-12** | **Sólidos** | Motores DC (`11=MOTOR_1`, `12=MOTOR_2`) |
+| **9, 11** | **Sólidos** | Motores DC PWM (`11=MOTOR_1`, `9=MOTOR_2`) |
+| **10, 12** | **Sólidos** | Sensor ultrasónico HC-SR04 (`12=TRIG`, `10=ECHO`) |
 | **13, A3** | **Sólidos** | LEDs simuladores de motor (`13=LED_1`, `A3=LED_2`) |
 | **A0-A2** | Bus LEDs (`2×74HC595`) | 9 LEDs producto + 2 LEDs devolución monedas |
 | **A4 (SDA)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | Bus compartido pantalla y teclado |

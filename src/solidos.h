@@ -7,7 +7,7 @@
  * ==============================================================================
  * MÓDULO DE SÓLIDOS / SNACKS (src/solidos.h / solidos.cpp)
  * ==============================================================================
- * Pines asignados para Sólidos: 9 (TRIG), 10 (ECHO), 11 (Motor 1), 12 (Motor 2), 13 (LED 1), A3 (LED 2).
+ * Pines asignados para Sólidos: 11 (Motor 1 PWM), 9 (Motor 2 PWM), 13 (LED 1), A3 (LED 2), 12 (TRIG), 10 (ECHO).
  * Códigos de snacks en catálogo: "01".."02" motores DC, "03".."04" LEDs locales, "05".."06" LEDs 74HC595.
  *
  * Funciones que el resto del sistema espera:

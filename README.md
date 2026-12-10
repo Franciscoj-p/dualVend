@@ -13,7 +13,7 @@ src/
 ├── inventario.h / .cpp    # Catálogo (9 productos), stock y carrito
 ├── seleccion.h / .cpp     # Navegación del catálogo y marcación por código
 ├── pagos.h / .cpp         # Cobro con monedas simuladas (+$500 / +$1000) y cambio
-├── solidos.h / .cpp       # Motores DC (11,12), LEDs (13,A3) y HC-SR04 (9,10) -> Sólidos
+├── solidos.h / .cpp       # Motores DC PWM (11,9), LEDs (13,A3) y HC-SR04 (12,10) -> Sólidos
 ├── liquidos.h / .cpp      # Control real de bomba (pin 7) y caudalímetro (pin 2) -> Líquidos
 └── interfaz/              # Hardware compartido de usuario
     ├── pantalla.h / .cpp      # LCD 20x4 I2C (0x27)
@@ -36,8 +36,8 @@ src/
 | **6** | Interfaz | Botón 1: Siguiente / `+$500` (`INPUT_PULLUP`) |
 | **7** | **Líquidos** *(reservado)* | Relé de la bomba (activo en `LOW`) |
 | **8** | Interfaz | Botón 2: OK / Agregar / Pagar / `+$1000` (`INPUT_PULLUP`) |
-| **9, 10** | **Sólidos** | Sensor ultrasónico HC-SR04 (`9=TRIG`, `10=ECHO`) |
-| **11, 12** | **Sólidos** | Motores DC (`11=Motor 1` cod. `"01"`, `12=Motor 2` cod. `"02"`) |
+| **9, 11** | **Sólidos** | Motores DC PWM (`11=Motor 1` cod. `"01"`, `9=Motor 2` cod. `"02"`) |
+| **10, 12** | **Sólidos** | Sensor ultrasónico HC-SR04 (`12=TRIG`, `10=ECHO`) |
 | **13, A3** | **Sólidos** | LEDs simuladores de motor (`13=LED 1` cod. `"03"`, `A3=LED 2` cod. `"04"`) |
 | **A0, A1, A2** | Interfaz (`2×74HC595`) | `A0=DS`, `A1=SHCP`, `A2=STCP` -> 9 LEDs producto + 2 LEDs devolución |
 | **A4 (SDA), A5 (SCL)** | Bus I2C compartido | LCD 20x4 (`0x27`) y Teclado 4x4 PCF8574 (`0x20`) |
@@ -49,8 +49,8 @@ src/
 Cada integrante trabaja únicamente en su módulo sin necesidad de modificar `main.cpp` ni `interfaz/`:
 
 ### Grupo de Sólidos (`src/solidos.cpp`)
-- Pines asignados: **`9` (`TRIG`), `10` (`ECHO`), `11` (`MOTOR_1`), `12` (`MOTOR_2`), `13` (`LED_1`), `A3` (`LED_2`)**.
-- Integrado por código: `"01"` → `MOTOR_1`, `"02"` → `MOTOR_2`, `"03"` → `LED_1`, `"04"` → `LED_2`, y `"05"`/`"06"` simulados con su LED del `74HC595`. Pendiente ajuste fino del retorno de `comprobarProducto()` (HC-SR04).
+- Pines asignados: **`11` (`MOTOR_1` PWM), `9` (`MOTOR_2` PWM), `13` (`LED_1`), `A3` (`LED_2`), `12` (`TRIG`), `10` (`ECHO`)**.
+- Integrado por código: `"01"` → `MOTOR_1` y `"02"` → `MOTOR_2` (primer giro de `1.5 s` + reintento guiado por HC-SR04 con corte de seguridad a `8 s` y parada `B3`), `"03"` → `LED_1` y `"04"` → `LED_2` (encendido único sin reintento), y `"05"`/`"06"` simulados con su LED del `74HC595`.
 
 ### Grupo de Líquidos (`src/liquidos.cpp`)
 - Pines asignados: **`2` (`INT0` caudalímetro)**, **`7` (relé de bomba, activo en `LOW`)** y **`4` (reservado `INPUT_PULLUP`)**.
