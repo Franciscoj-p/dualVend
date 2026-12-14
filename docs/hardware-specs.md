@@ -43,7 +43,7 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
   - **SR1 `Q6–Q7`, SR2 `Q0`:** 3 LEDs indicadores de bebidas calientes (`07`–`09`), iluminan en selección y parpadean en entrega.
   - **SR2 `Q1–Q2`:** 2 LEDs de devolución de monedas (`$500` naranja, `$1000` rojo).
 - **Pines reservados:**
-  - **Pines 2, 4 y 7:** Líquidos (`2` = caudalímetro `INT0`, `7` = relé bomba activo en `LOW`, `4` = señal de inicio `INPUT_PULLUP`, activo en `LOW`).
+  - **Pines 2 y 7:** Líquidos (`2` = caudalímetro `INT0`, `7` = relé bomba activo en `LOW`; Pin `4` libre, no requerido en integración).
   - **Pines 9, 10, 11, 12, 13 y A3:** Sólidos (`11=MOTOR_1`, `9=MOTOR_2`, `13=LED_1`, `A3=LED_2`, `12=TRIG`, `10=ECHO`).
 
 ---
@@ -64,8 +64,8 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 - Códigos `"01"`–`"02"` activan `MOTOR_1`/`MOTOR_2`, `"03"`–`"04"` activan `LED_1`/`LED_2` y `"05"`–`"06"` usan los LEDs del `74HC595` (`src/solidos.cpp`).
 
 ### 3.2. Subsistema de Entrega de Líquidos (Bebidas)
-- Pines asignados: **`2` (`INT0` caudalímetro)**, **`7` (relé de bomba, activo en `LOW`)** y **`4` (señal de inicio `INPUT_PULLUP`, activo en `LOW`)**.
-- Códigos `"07"` a `"09"` en `src/liquidos.cpp` (dosificación `30 ml` a `5.88 pulsos/ml` con espera de señal de inicio en Pin 4 y corte de seguridad a los `5 s` sin flujo).
+- Pines asignados: **`2` (`INT0` caudalímetro)** y **`7` (relé de bomba, activo en `LOW`)**. Pin `4` libre (solo usado en pruebas standalone).
+- Códigos `"07"` a `"09"` en `src/liquidos.cpp` (dosificación `30 ml` a `5.88 pulsos/ml` con disparo automático tras el pago y corte de seguridad a los `5 s` sin flujo).
 
 ### 3.3. Subsistema de Pagos
 - Simulación con Botón 1 (`+$500`), Botón 2 (`+$1000`) y 2 LEDs de devolución (`SR2 Q1–Q2`).
@@ -80,7 +80,7 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 | **1 (TX)** | Programación / Monitor Serie | Monitor Serie (`115200`) |
 | **2 (INT0)** | *Reservado Líquidos* | Señal de pulsos del caudalímetro (Líquidos) |
 | **3 (PWM)** | Buzzer pasivo (`tone()`) | Audio interactivo y frecuencias de devolución |
-| **4** | **Líquidos** | Señal de inicio / disparo (`INPUT_PULLUP`, activo en `LOW`) |
+| **4** | *Libre* | Reservado antes para disparo standalone de Líquidos (no requerido en integración) |
 | **5** | Botón 3: Cancelar / Devolución | Devolución de dinero en cualquier momento |
 | **6** | Botón 1: Siguiente / +$500 | Navegación e ingreso de moneda $500 |
 | **7** | **Líquidos** | Relé de bomba (activo en `LOW`) |

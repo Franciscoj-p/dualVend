@@ -4,7 +4,13 @@
 
 static const float CANTIDAD_OBJETIVO_ML = 30.0f; // Objetivo en mililitros
 
-static void escribirEncabezadoProductoLCD(const char* codigo, const char* nombreProducto) {
+static void actualizarProgresoLCD(uint16_t actualMl, uint16_t objetivoMl) {
+  char linea[21];
+  snprintf_P(linea, sizeof(linea), PSTR("Progreso: %3u/%3u ml"), actualMl, objetivoMl);
+  escribirLinea(2, linea);
+}
+
+static void mostrarInicioLiquidoLCD(const char* codigo, const char* nombreProducto) {
   char linea2[21];
   snprintf_P(linea2, sizeof(linea2), PSTR("[%s] %.15s"),
              codigo ? codigo : "--",
@@ -13,16 +19,6 @@ static void escribirEncabezadoProductoLCD(const char* codigo, const char* nombre
   limpiarPantalla();
   escribirLinea(0, F("Sirviendo Bebida..."));
   escribirLinea(1, linea2);
-}
-
-static void actualizarProgresoLCD(uint16_t actualMl, uint16_t objetivoMl) {
-  char linea[21];
-  snprintf_P(linea, sizeof(linea), PSTR("Progreso: %3u/%3u ml"), actualMl, objetivoMl);
-  escribirLinea(2, linea);
-}
-
-static void mostrarInicioLiquidoLCD(const char* codigo, const char* nombreProducto) {
-  escribirEncabezadoProductoLCD(codigo, nombreProducto);
   actualizarProgresoLCD(0, (uint16_t)CANTIDAD_OBJETIVO_ML);
   escribirLinea(3, F("B3: Parada emerg."));
 }
@@ -66,7 +62,6 @@ bool dispensarLiquido(const char* codigo, const char* nombreProducto) {
 
 // Pines reservados para el módulo de Líquidos
 static const uint8_t PIN_SENSOR_FLUJO = 2; // Pin D2 (INT0) -> caudalímetro
-static const uint8_t PIN_SENAL_INICIO = 4; // Pin D4 -> señal de inicio (INPUT_PULLUP, activo LOW)
 static const uint8_t PIN_RELE         = 7; // Pin D7 -> IN1 módulo relés (LOW = encendido)
 
 // Parámetros de calibración y seguridad (fuente de verdad: Dis_Liq_A_copy.ino)
@@ -74,7 +69,6 @@ static const float FACTOR_CALIBRACION           = 5.88f;  // Pulsos por mililitr
 static const unsigned long TIEMPO_MAX_SIN_FLUJO = 5000UL; // 5 s sin flujo -> apagado seguro
 
 static volatile unsigned long contadorPulsos = 0;
-static bool esperandoLiberarSenal = false;
 
 static void contarPulso() {
   contadorPulsos++;
@@ -82,42 +76,6 @@ static void contarPulso() {
 
 static void detenerDosificacion() {
   digitalWrite(PIN_RELE, HIGH); // Apaga el relé K1 inmediatamente
-  esperandoLiberarSenal = true; // Obliga a soltar la señal antes del próximo ciclo
-}
-
-static bool esperarSenalInicio(const char* codigo, const char* nombreProducto) {
-  escribirEncabezadoProductoLCD(codigo, nombreProducto);
-  escribirLinea(2, esperandoLiberarSenal ? F("Suelte senal D4...") : F("Esperando inicio D4"));
-  escribirLinea(3, F("B3: Cancelar"));
-  Serial.println(F("[LIQUIDOS] Esperando senal de inicio (Pin D4 LOW)..."));
-
-  while (true) {
-    if (botonCancelarPresionado()) {
-      Serial.println(F("[LIQUIDOS] Cancelado por usuario (B3) esperando senal D4."));
-      return false;
-    }
-
-    bool estadoSenal = digitalRead(PIN_SENAL_INICIO);
-
-    if (esperandoLiberarSenal) {
-      if (estadoSenal == HIGH) {
-        esperandoLiberarSenal = false;
-        escribirLinea(2, F("Esperando inicio D4"));
-        Serial.println(F("[LIQUIDOS] Listo para una nueva dosificacion."));
-      }
-      delay(10);
-      continue;
-    }
-
-    if (estadoSenal == LOW) {
-      delay(50); // Pequeño filtro antirrebote (debounce)
-      if (digitalRead(PIN_SENAL_INICIO) == LOW) {
-        return true;
-      }
-    }
-
-    delay(10);
-  }
 }
 
 void iniciarLiquidos() {
@@ -125,7 +83,6 @@ void iniciarLiquidos() {
   digitalWrite(PIN_RELE, HIGH);
   pinMode(PIN_RELE, OUTPUT);
 
-  pinMode(PIN_SENAL_INICIO, INPUT_PULLUP);
   pinMode(PIN_SENSOR_FLUJO, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(PIN_SENSOR_FLUJO), contarPulso, RISING);
 
@@ -135,10 +92,6 @@ void iniciarLiquidos() {
 }
 
 bool dispensarLiquido(const char* codigo, const char* nombreProducto) {
-  if (!esperarSenalInicio(codigo, nombreProducto)) {
-    return false;
-  }
-
   noInterrupts();
   contadorPulsos = 0;
   interrupts();
