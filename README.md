@@ -31,7 +31,7 @@ src/
 | **0 (RX), 1 (TX)** | Sistema | Monitor Serie (`115200` baud) / carga de código |
 | **2 (INT0)** | **Líquidos** *(reservado)* | Pulsos del caudalímetro |
 | **3 (PWM)** | Interfaz | Buzzer pasivo (`tone()`) |
-| **4** | **Líquidos** *(reservado)* | Señal auxiliar reservada (`INPUT_PULLUP`) |
+| **4** | **Líquidos** *(reservado)* | Señal de inicio / disparo (`INPUT_PULLUP`, activo en `LOW`) |
 | **5** | Interfaz | Botón 3: Cancelar / Devolución (`INPUT_PULLUP`) |
 | **6** | Interfaz | Botón 1: Siguiente / `+$500` (`INPUT_PULLUP`) |
 | **7** | **Líquidos** *(reservado)* | Relé de la bomba (activo en `LOW`) |
@@ -53,8 +53,8 @@ Cada integrante trabaja únicamente en su módulo sin necesidad de modificar `ma
 - Integrado por código: `"01"` → `MOTOR_1` y `"02"` → `MOTOR_2` (primer giro de `1.5 s` + reintento guiado por HC-SR04 con corte de seguridad a `8 s` y parada `B3`), `"03"` → `LED_1` y `"04"` → `LED_2` (encendido único sin reintento), y `"05"`/`"06"` simulados con su LED del `74HC595`.
 
 ### Grupo de Líquidos (`src/liquidos.cpp`)
-- Pines asignados: **`2` (`INT0` caudalímetro)**, **`7` (relé de bomba, activo en `LOW`)** y **`4` (reservado `INPUT_PULLUP`)**.
-- Ya integrado con dosificación a `250 ml` (`5.88 pulsos/ml`) y corte de seguridad a los `5 s` sin flujo.
+- Pines asignados: **`2` (`INT0` caudalímetro)**, **`7` (relé de bomba, activo en `LOW`)** y **`4` (señal de inicio `INPUT_PULLUP`, activo en `LOW`)**.
+- Ya integrado con dosificación a `30 ml` (`5.88 pulsos/ml`), espera de señal de inicio en Pin 4 (`LOW` con debounce y bloqueo hasta soltar) y corte de seguridad a los `5 s` sin flujo.
 - Códigos asignados en inventario: **`"07"` (Cafe)**, **`"08"` (ChocoCal)**, **`"09"` (Aromatica)**.
 
 ### Módulo de Pagos (`src/pagos.cpp`)
