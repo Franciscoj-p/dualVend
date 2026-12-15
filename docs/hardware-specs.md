@@ -44,7 +44,7 @@ Este documento detalla la lista de componentes, especificaciones técnicas, cone
   - **SR2 `Q1–Q2`:** 2 LEDs de devolución de monedas (`$500` naranja, `$1000` rojo).
 - **Pines reservados:**
   - **Pines 2 y 7:** Líquidos (`2` = caudalímetro `INT0`, `7` = relé bomba activo en `LOW`; Pin `4` libre, no requerido en integración).
-  - **Pines 9, 10, 11, 12, 13 y A3:** Sólidos (`11=MOTOR_1`, `9=MOTOR_2`, `13=LED_1`, `A3=LED_2`, `12=TRIG`, `10=ECHO`).
+  - **Pines 9, 10, 11 y 12:** Sólidos (`11=MOTOR_1`, `9=MOTOR_2`, `12=TRIG`, `10=ECHO`). Los snacks `"03"`–`"06"` usan únicamente los LEDs del `74HC595` (`SR1 Q2–Q5`).
 
 ---
 
@@ -60,8 +60,24 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 ## 3. Componentes para Integración por Módulo
 
 ### 3.1. Subsistema de Entrega de Sólidos (Snacks)
-- Pines asignados: **`11` (`MOTOR_1` PWM), `9` (`MOTOR_2` PWM), `13` (`LED_1`), `A3` (`LED_2`), `12` (`TRIG`), `10` (`ECHO`)**.
-- Códigos `"01"`–`"02"` activan `MOTOR_1`/`MOTOR_2`, `"03"`–`"04"` activan `LED_1`/`LED_2` y `"05"`–`"06"` usan los LEDs del `74HC595` (`src/solidos.cpp`).
+- Pines asignados: **`11` (`MOTOR_1` PWM), `9` (`MOTOR_2` PWM), `12` (`TRIG`), `10` (`ECHO`)**.
+- Códigos `"01"`–`"02"` activan `MOTOR_1`/`MOTOR_2` con verificación ultrasónica HC-SR04; `"03"`–`"06"` se simulan únicamente mediante su LED del `74HC595` (`SR1 Q2–Q5`), encendido en `main.cpp` durante la entrega.
+
+### 3.4. Mapeo de Salidas `2× 74HC595` ↔ Producto ↔ Actuador
+
+| Salida Integrado | Bit | Código | Producto | Tipo / Actuador |
+| :--- | :--- | :--- | :--- | :--- |
+| **SR1 Q0** | 0 | `"01"` | Galletas | Sólido — `MOTOR_1` (Pin 11) + HC-SR04 |
+| **SR1 Q1** | 1 | `"02"` | Choclito | Sólido — `MOTOR_2` (Pin 9) + HC-SR04 |
+| **SR1 Q2** | 2 | `"03"` | Chocolate | Sólido — Simulado por LED `SR1 Q2` |
+| **SR1 Q3** | 3 | `"04"` | Mani | Sólido — Simulado por LED `SR1 Q3` |
+| **SR1 Q4** | 4 | `"05"` | Torta | Sólido — Simulado por LED `SR1 Q4` |
+| **SR1 Q5** | 5 | `"06"` | Gomitas | Sólido — Simulado por LED `SR1 Q5` |
+| **SR1 Q6** | 6 | `"07"` | Agua | Líquido — Bomba (Pin 7) + Caudalímetro (Pin 2) |
+| **SR1 Q7** | 7 | `"08"` | ChocoCal | Líquido — Bomba (Pin 7) + Caudalímetro (Pin 2) |
+| **SR2 Q0** | 8 | `"09"` | Aromatica | Líquido — Bomba (Pin 7) + Caudalímetro (Pin 2) |
+| **SR2 Q1** | 9 | — | Cambio `$500` | LED Naranja (devolución) |
+| **SR2 Q2** | 10 | — | Cambio `$1000` | LED Rojo (devolución) |
 
 ### 3.2. Subsistema de Entrega de Líquidos (Bebidas)
 - Pines asignados: **`2` (`INT0` caudalímetro)** y **`7` (relé de bomba, activo en `LOW`)**. Pin `4` libre (solo usado en pruebas standalone).
@@ -87,7 +103,7 @@ Para marcación directa del código de 2 dígitos de cada producto (`"01"` a `"0
 | **8** | Botón 2: OK / +$1000 | Confirmar / pagar e ingreso de moneda $1000 |
 | **9, 11** | **Sólidos** | Motores DC PWM (`11=MOTOR_1`, `9=MOTOR_2`) |
 | **10, 12** | **Sólidos** | Sensor ultrasónico HC-SR04 (`12=TRIG`, `10=ECHO`) |
-| **13, A3** | **Sólidos** | LEDs simuladores de motor (`13=LED_1`, `A3=LED_2`) |
+| **13, A3** | *Libres* | Disponibles para expansión futura |
 | **A0-A2** | Bus LEDs (`2×74HC595`) | 9 LEDs producto + 2 LEDs devolución monedas |
 | **A4 (SDA)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | Bus compartido pantalla y teclado |
 | **A5 (SCL)** | Bus I2C (LCD `0x27` + Teclado `0x20`) | Bus compartido pantalla y teclado |

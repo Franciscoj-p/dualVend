@@ -17,5 +17,9 @@ Boton leerPulsador();
 // Devuelve true mientras el botón físico de Cancelar (Pin 5) esté presionado
 bool botonCancelarPresionado();
 
+// Devuelve true mientras el botón físico 1 (Pin 6) o 2 (Pin 8) estén presionados
+bool botonSigPresionado();
+bool botonOkPresionado();
+
 #endif
 

@@ -69,11 +69,11 @@ Funciones principales:
 
 ## 5. Contratos de Dispensación Física (`src/solidos.h` y `src/liquidos.h`)
 
-- **Sólidos (`src/solidos.h` — pines `9..13, A3`):**
+- **Sólidos (`src/solidos.h` — pines `9–12`):**
   - `void iniciarSolidos();`
   - `bool dispensarSolido(const char* codigo, const char* nombreProducto);`
 - **Líquidos (`src/liquidos.h` — pines `2, 4, 7`):**
   - `void iniciarLiquidos();`
   - `bool dispensarLiquido(const char* codigo, const char* nombreProducto);`
 
-Ambas funciones retornan `true` si el producto fue entregado correctamente o `false` si ocurrió una falla/atasco. Al finalizar el carrito, `main.cpp` llama a `descontarStockVendido()` y regresa a `MODO_BIENVENIDA`.
+Ambas funciones retornan `true` si el producto fue entregado correctamente o `false` si ocurrió una falla/atasco. Si retorna `false`, `main.cpp` reembolsa el precio de esa unidad mediante `mostrarDevolucionMonedas(p->precio)` y no la descuenta del stock. Al finalizar el carrito, `main.cpp` llama a `descontarStockVendido()` solo sobre las unidades entregadas y regresa a `MODO_BIENVENIDA`.

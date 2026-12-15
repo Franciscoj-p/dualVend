@@ -13,7 +13,7 @@ src/
 ├── inventario.h / .cpp    # Catálogo (9 productos), stock y carrito
 ├── seleccion.h / .cpp     # Navegación del catálogo y marcación por código
 ├── pagos.h / .cpp         # Cobro con monedas simuladas (+$500 / +$1000) y cambio
-├── solidos.h / .cpp       # Motores DC PWM (11,9), LEDs (13,A3) y HC-SR04 (12,10) -> Sólidos
+├── solidos.h / .cpp       # Motores DC PWM (11,9) y HC-SR04 (12,10) -> Sólidos
 ├── liquidos.h / .cpp      # Control real de bomba (pin 7) y caudalímetro (pin 2) -> Líquidos
 └── interfaz/              # Hardware compartido de usuario
     ├── pantalla.h / .cpp      # LCD 20x4 I2C (0x27)
@@ -38,7 +38,7 @@ src/
 | **8** | Interfaz | Botón 2: OK / Agregar / Pagar / `+$1000` (`INPUT_PULLUP`) |
 | **9, 11** | **Sólidos** | Motores DC PWM (`11=Motor 1` cod. `"01"`, `9=Motor 2` cod. `"02"`) |
 | **10, 12** | **Sólidos** | Sensor ultrasónico HC-SR04 (`12=TRIG`, `10=ECHO`) |
-| **13, A3** | **Sólidos** | LEDs simuladores de motor (`13=LED 1` cod. `"03"`, `A3=LED 2` cod. `"04"`) |
+| **13, A3** | *Libres* | Disponibles para expansión futura |
 | **A0, A1, A2** | Interfaz (`2×74HC595`) | `A0=DS`, `A1=SHCP`, `A2=STCP` -> 9 LEDs producto + 2 LEDs devolución |
 | **A4 (SDA), A5 (SCL)** | Bus I2C compartido | LCD 20x4 (`0x27`) y Teclado 4x4 PCF8574 (`0x20`) |
 
@@ -49,13 +49,13 @@ src/
 Cada integrante trabaja únicamente en su módulo sin necesidad de modificar `main.cpp` ni `interfaz/`:
 
 ### Grupo de Sólidos (`src/solidos.cpp`)
-- Pines asignados: **`11` (`MOTOR_1` PWM), `9` (`MOTOR_2` PWM), `13` (`LED_1`), `A3` (`LED_2`), `12` (`TRIG`), `10` (`ECHO`)**.
-- Integrado por código: `"01"` → `MOTOR_1` y `"02"` → `MOTOR_2` (primer giro de `1.5 s` + reintento guiado por HC-SR04 con corte de seguridad a `8 s` y parada `B3`), `"03"` → `LED_1` y `"04"` → `LED_2` (encendido único sin reintento), y `"05"`/`"06"` simulados con su LED del `74HC595`.
+- Pines asignados: **`11` (`MOTOR_1` PWM), `9` (`MOTOR_2` PWM), `12` (`TRIG`), `10` (`ECHO`)**.
+- Integrado por código: `"01"` → `MOTOR_1` y `"02"` → `MOTOR_2` (primer giro de `1.5 s` + reintento guiado por HC-SR04 con corte de seguridad a `8 s` y parada `B3`), y `"03"`–`"06"` simulados únicamente con su LED del `74HC595` (`SR1 Q2–Q5`).
 
 ### Grupo de Líquidos (`src/liquidos.cpp`)
 - Pines asignados: **`2` (`INT0` caudalímetro)** y **`7` (relé de bomba, activo en `LOW`)** (Pin `4` libre; no requerido en integración).
 - Ya integrado con dosificación a `30 ml` (`5.88 pulsos/ml`), disparo automático tras confirmar el pago y corte de seguridad a los `5 s` sin flujo.
-- Códigos asignados en inventario: **`"07"` (Cafe)**, **`"08"` (ChocoCal)**, **`"09"` (Aromatica)**.
+- Códigos asignados en inventario: **`"07"` (Agua)**, **`"08"` (ChocoCal)**, **`"09"` (Aromatica)**.
 
 ### Módulo de Pagos (`src/pagos.cpp`)
 - Ya implementado y funcional con monedas simuladas (`B1` / tecla `1` = `+$500`, `B2` / tecla `2` = `+$1000`) y devolución de cambio visual/sonora en los LEDs `74HC595` y buzzer.

@@ -7,9 +7,20 @@ const uint8_t PIN_SR_CLOCK = A1; // SHCP (Pin 11 de ambos 74HC595)
 const uint8_t PIN_SR_LATCH = A2; // STCP (Pin 12 de ambos 74HC595)
 
 // Mapa de bits en los 16 canales (SR1: bits 0..7, SR2: bits 8..15)
-// Bits 0..5 -> 6 productos sólidos ("01".."06")
-// Bits 6..8 -> 3 bebidas calientes ("07".."09")
+//   Bit 0 (SR1 Q0) -> "01" Galletas    (Sólido, MOTOR_1 pin 11)
+//   Bit 1 (SR1 Q1) -> "02" Choclito    (Sólido, MOTOR_2 pin 9)
+//   Bit 2 (SR1 Q2) -> "03" Chocolate   (Sólido simulado por LED)
+//   Bit 3 (SR1 Q3) -> "04" Mani        (Sólido simulado por LED)
+//   Bit 4 (SR1 Q4) -> "05" Torta       (Sólido simulado por LED)
+//   Bit 5 (SR1 Q5) -> "06" Gomitas     (Sólido simulado por LED)
+//   Bit 6 (SR1 Q6) -> "07" Agua        (Líquido, Bomba pin 7 + Caudalímetro pin 2)
+//   Bit 7 (SR1 Q7) -> "08" ChocoCal    (Líquido, Bomba pin 7 + Caudalímetro pin 2)
+//   Bit 8 (SR2 Q0) -> "09" Aromatica   (Líquido, Bomba pin 7 + Caudalímetro pin 2)
+//   Bit 9 (SR2 Q1) -> Devolución $500  (Naranja)
+//   Bit 10(SR2 Q2) -> Devolución $1000 (Rojo)
 const uint8_t MAX_LEDS_PRODUCTO = 9;
+static const uint8_t TOTAL_LEDS_PRODUCTO = 9;
+static const uint8_t BIT_LED_PRODUCTO[TOTAL_LEDS_PRODUCTO] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 const uint8_t BIT_DEVOLUCION_500  = 9;  // SR2 Q1
 const uint8_t BIT_DEVOLUCION_1000 = 10; // SR2 Q2
 
@@ -35,24 +46,25 @@ void iluminarProductoSeleccionado(int8_t indice) {
   for (uint8_t i = 0; i < MAX_LEDS_PRODUCTO; i++) {
     bitClear(estadoLeds, i);
   }
-  if (indice >= 0 && indice < (int8_t)MAX_LEDS_PRODUCTO) {
-    bitSet(estadoLeds, (uint8_t)indice);
+  if (indice >= 0 && indice < (int8_t)TOTAL_LEDS_PRODUCTO) {
+    bitSet(estadoLeds, BIT_LED_PRODUCTO[indice]);
   }
   actualizarRegistro();
 }
 
 void animarDispensadoProducto(uint8_t indice, uint16_t duracionMs) {
-  if (indice >= MAX_LEDS_PRODUCTO) return;
+  if (indice >= TOTAL_LEDS_PRODUCTO) return;
 
+  uint8_t bitLed = BIT_LED_PRODUCTO[indice];
   const uint16_t pasoMs = 120;
   uint16_t transcurrido = 0;
   bool encendido = true;
 
   while (transcurrido < duracionMs) {
     if (encendido) {
-      bitSet(estadoLeds, indice);
+      bitSet(estadoLeds, bitLed);
     } else {
-      bitClear(estadoLeds, indice);
+      bitClear(estadoLeds, bitLed);
     }
     actualizarRegistro();
     delay(pasoMs);
@@ -60,7 +72,7 @@ void animarDispensadoProducto(uint8_t indice, uint16_t duracionMs) {
     encendido = !encendido;
   }
 
-  bitClear(estadoLeds, indice);
+  bitClear(estadoLeds, bitLed);
   actualizarRegistro();
 }
 

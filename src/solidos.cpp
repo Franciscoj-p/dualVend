@@ -1,5 +1,6 @@
 #include "solidos.h"
 #include "interfaz/pantalla.h"
+#include "interfaz/entrada.h"
 
 static void mostrarPantallaSolido(const char* codigo, const char* nombreProducto,
                                   const __FlashStringHelper* estado) {
@@ -16,7 +17,7 @@ static void mostrarPantallaSolido(const char* codigo, const char* nombreProducto
 #ifdef SIMULAR_SOLIDOS
 
 void iniciarSolidos() {
-  Serial.println(F("[SOLIDOS][SIM] Modo simulacion activo (pines 9-13, A3 sin uso)"));
+  Serial.println(F("[SOLIDOS][SIM] Modo simulacion activo (pines 9-12 sin uso)"));
 }
 
 bool dispensarSolido(const char* codigo, const char* nombreProducto) {
@@ -27,36 +28,48 @@ bool dispensarSolido(const char* codigo, const char* nombreProducto) {
 
   mostrarPantallaSolido(codigo, nombreProducto, F("Simulando entrega..."));
 
-  bool esSalidaMotorOLed = (codigo != nullptr) &&
-    (strcmp(codigo, "01") == 0 || strcmp(codigo, "02") == 0 ||
-     strcmp(codigo, "03") == 0 || strcmp(codigo, "04") == 0);
-  delay(esSalidaMotorOLed ? 1500UL : 800UL);
+  bool esMotor = (codigo != nullptr) &&
+                 (strcmp(codigo, "01") == 0 || strcmp(codigo, "02") == 0);
+  delay(esMotor ? 1500UL : 800UL);
   return true;
+}
+
+void ejecutarModoPruebaMotores() {
+  Serial.println(F("[SOLIDOS][SIM] Modo prueba motores (*99#)"));
+  limpiarPantalla();
+  escribirLinea(0, F("PRUEBA MOTORES (SIM)"));
+  escribirLinea(1, F("Sin hardware real   "));
+  escribirLinea(3, F("B3: Salir           "));
+  while (!botonCancelarPresionado()) {
+    delay(20);
+  }
+  while (botonCancelarPresionado()) {
+    delay(20);
+  }
 }
 
 #else
 
-#include "interfaz/entrada.h"
+#include "interfaz/indicadores.h"
+#include "interfaz/sonido.h"
 
-// Pines asignados al módulo de Sólidos (pines 9-13 y A3)
+// Pines asignados al módulo de Sólidos (pines 9-12)
 static const uint8_t PIN_MOTOR_1 = 11; // Motor DC 1 PWM ("01")
 static const uint8_t PIN_MOTOR_2 = 9;  // Motor DC 2 PWM ("02")
-static const uint8_t PIN_LED_1   = 13; // LED simulador de motor 1 ("03")
-static const uint8_t PIN_LED_2   = A3; // LED simulador de motor 2 ("04")
 static const uint8_t PIN_TRIG    = 12; // Sensor ultrasónico HC-SR04 TRIG
 static const uint8_t PIN_ECHO    = 10; // Sensor ultrasónico HC-SR04 ECHO
 
 // Parámetros de activación, detección y seguridad
 static const int DISTANCIA_MAXIMA             = 10;     // Distancia máxima (cm)
-static const uint8_t VELOCIDAD_MOTOR          = 40;     // Ciclo PWM (0-255)
-static const unsigned long TIEMPO_MOTOR       = 1500UL; // Tiempo del primer giro/encendido (ms)
+static const uint8_t VELOCIDAD_ARRANQUE       = 150;    // Pulso breve inicial para vencer inercia (0-255)
+static const unsigned long TIEMPO_ARRANQUE    = 200UL;  // Duración del pulso de arranque (ms)
+static const uint8_t VELOCIDAD_MOTOR          = 135;     // Ciclo PWM sostenido (0-255)
+static const unsigned long TIEMPO_MOTOR       = 1500UL; // Tiempo total del primer giro/encendido (ms)
 static const unsigned long TIEMPO_MAX_REINTENTO = 8000UL; // Máximo 8 s buscando caída en hardware real
 
 static void apagarTodo() {
   digitalWrite(PIN_MOTOR_1, LOW);
   digitalWrite(PIN_MOTOR_2, LOW);
-  digitalWrite(PIN_LED_1, LOW);
-  digitalWrite(PIN_LED_2, LOW);
 }
 
 static void apagarSensor() {
@@ -98,11 +111,19 @@ static bool comprobarProducto(bool mostrarFallo) {
   return false;
 }
 
-static bool activarMotor(uint8_t pinMotor) {
-  // 1. Primer encendido con control PWM
-  Serial.println(F("[SOLIDOS] Activando motor"));
+static void encenderMotorConArranque(uint8_t pinMotor) {
+  analogWrite(pinMotor, VELOCIDAD_ARRANQUE);
+  delay(TIEMPO_ARRANQUE);
   analogWrite(pinMotor, VELOCIDAD_MOTOR);
-  delay(TIEMPO_MOTOR);
+}
+
+static bool activarMotor(uint8_t pinMotor) {
+  // 1. Primer encendido: arranque breve para vencer inercia y luego potencia baja
+  Serial.println(F("[SOLIDOS] Activando motor"));
+  encenderMotorConArranque(pinMotor);
+  if (TIEMPO_MOTOR > TIEMPO_ARRANQUE) {
+    delay(TIEMPO_MOTOR - TIEMPO_ARRANQUE);
+  }
   analogWrite(pinMotor, 0);
 
   // Verificar si el producto cayó tras el primer encendido
@@ -116,7 +137,7 @@ static bool activarMotor(uint8_t pinMotor) {
   escribirLinea(3, F("B3: Parada emerg."));
 
   unsigned long inicioReintento = millis();
-  analogWrite(pinMotor, VELOCIDAD_MOTOR);
+  encenderMotorConArranque(pinMotor);
 
   while (!comprobarProducto(false)) {
     if (botonCancelarPresionado()) {
@@ -138,27 +159,15 @@ static bool activarMotor(uint8_t pinMotor) {
   return true;
 }
 
-static bool activarLED(uint8_t pinLed) {
-  // Encendido único sin reintentos
-  digitalWrite(pinLed, HIGH);
-  delay(TIEMPO_MOTOR);
-  digitalWrite(pinLed, LOW);
-
-  comprobarProducto(true);
-  return true;
-}
-
 void iniciarSolidos() {
   pinMode(PIN_MOTOR_1, OUTPUT);
   pinMode(PIN_MOTOR_2, OUTPUT);
-  pinMode(PIN_LED_1, OUTPUT);
-  pinMode(PIN_LED_2, OUTPUT);
   pinMode(PIN_TRIG, OUTPUT);
   pinMode(PIN_ECHO, INPUT);
 
   apagarTodo();
   apagarSensor();
-  Serial.println(F("[SOLIDOS] Modulo listo (M1:11, M2:9, L1:13, L2:A3, HC-SR04:12/10)"));
+  Serial.println(F("[SOLIDOS] Modulo listo (M1:11, M2:9, HC-SR04:12/10; LEDs 03-06 via 74HC595)"));
 }
 
 bool dispensarSolido(const char* codigo, const char* nombreProducto) {
@@ -175,16 +184,97 @@ bool dispensarSolido(const char* codigo, const char* nombreProducto) {
   if (codigo != nullptr && strcmp(codigo, "02") == 0) {
     return activarMotor(PIN_MOTOR_2);
   }
-  if (codigo != nullptr && strcmp(codigo, "03") == 0) {
-    return activarLED(PIN_LED_1);
-  }
-  if (codigo != nullptr && strcmp(codigo, "04") == 0) {
-    return activarLED(PIN_LED_2);
-  }
 
-  // Productos "05" y "06": simulados con su LED del 74HC595 en main.cpp
+  // Productos "03".."06": simulados con su LED del 74HC595 (encendido y parpadeo en main.cpp)
   delay(800);
   return true;
+}
+
+void ejecutarModoPruebaMotores() {
+  apagarTodo();
+  iniciarSonido(); // Asegura que Timer2 quede libre de tone() para PWM en Pin 11
+  iluminarProductoSeleccionado(-1);
+
+  Serial.println(F("[SOLIDOS][TEST] Modo prueba motores iniciado (*99#). B1=M1, B2=M2, A/B=PWM, C=Full/Suave, B3=Salir"));
+
+  uint8_t pwmPrueba = VELOCIDAD_MOTOR;
+  bool m1On = false;
+  bool m2On = false;
+  bool actualizarUI = true;
+
+  limpiarPantalla();
+  while (botonCancelarPresionado()) {
+    delay(20);
+  }
+
+  while (true) {
+    if (botonCancelarPresionado()) {
+      break;
+    }
+
+    char tecla = leerTeclado();
+    if (tecla == 'A') {
+      pwmPrueba = (pwmPrueba <= 240) ? (uint8_t)(pwmPrueba + 15) : 255;
+      actualizarUI = true;
+    } else if (tecla == 'B') {
+      pwmPrueba = (pwmPrueba >= 45) ? (uint8_t)(pwmPrueba - 15) : 30;
+      actualizarUI = true;
+    } else if (tecla == 'C') {
+      pwmPrueba = (pwmPrueba == 255) ? VELOCIDAD_MOTOR : 255;
+      actualizarUI = true;
+    }
+
+    bool b1 = botonSigPresionado();
+    bool b2 = botonOkPresionado();
+    bool nuevoM1 = b1 && !b2;
+    bool nuevoM2 = b2 && !b1;
+
+    if (nuevoM1 != m1On || nuevoM2 != m2On || actualizarUI) {
+      m1On = nuevoM1;
+      m2On = nuevoM2;
+      actualizarUI = false;
+
+      if (m1On) {
+        digitalWrite(PIN_MOTOR_2, LOW);
+        analogWrite(PIN_MOTOR_1, pwmPrueba);
+        iluminarProductoSeleccionado(0);
+      } else if (m2On) {
+        digitalWrite(PIN_MOTOR_1, LOW);
+        analogWrite(PIN_MOTOR_2, pwmPrueba);
+        iluminarProductoSeleccionado(1);
+      } else {
+        apagarTodo();
+        iluminarProductoSeleccionado(-1);
+      }
+
+      char linea1[21];
+      char linea2[21];
+      snprintf_P(linea1, sizeof(linea1), PSTR("PWM:%3u  A:+ B:- C:F"), pwmPrueba);
+      snprintf_P(linea2, sizeof(linea2), PSTR("M1:%-3s        M2:%-3s"),
+                 m1On ? "ON" : "OFF", m2On ? "ON" : "OFF");
+
+      escribirLinea(0, F("== PRUEBA MOTORES =="));
+      escribirLinea(1, linea1);
+      escribirLinea(2, linea2);
+      escribirLinea(3, F("B1:M1 B2:M2 B3:Salir"));
+
+      Serial.print(F("[SOLIDOS][TEST] M1="));
+      Serial.print(m1On ? F("ON") : F("OFF"));
+      Serial.print(F(" M2="));
+      Serial.print(m2On ? F("ON") : F("OFF"));
+      Serial.print(F(" PWM="));
+      Serial.println(pwmPrueba);
+    }
+
+    delay(15);
+  }
+
+  apagarTodo();
+  iluminarProductoSeleccionado(-1);
+  while (botonCancelarPresionado()) {
+    delay(20);
+  }
+  Serial.println(F("[SOLIDOS][TEST] Modo prueba motores finalizado."));
 }
 
 #endif

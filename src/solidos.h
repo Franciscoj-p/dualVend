@@ -7,8 +7,8 @@
  * ==============================================================================
  * MÓDULO DE SÓLIDOS / SNACKS (src/solidos.h / solidos.cpp)
  * ==============================================================================
- * Pines asignados para Sólidos: 11 (Motor 1 PWM), 9 (Motor 2 PWM), 13 (LED 1), A3 (LED 2), 12 (TRIG), 10 (ECHO).
- * Códigos de snacks en catálogo: "01".."02" motores DC, "03".."04" LEDs locales, "05".."06" LEDs 74HC595.
+ * Pines asignados para Sólidos: 11 (Motor 1 PWM), 9 (Motor 2 PWM), 12 (TRIG), 10 (ECHO).
+ * Códigos de snacks en catálogo: "01".."02" motores DC con HC-SR04, "03".."06" LEDs 74HC595 (SR1 Q2..Q5).
  *
  * Funciones que el resto del sistema espera:
  * - iniciarSolidos(): configura los pines de motores y sensores en setup().
@@ -19,5 +19,6 @@
 
 void iniciarSolidos();
 bool dispensarSolido(const char* codigo, const char* nombreProducto);
+void ejecutarModoPruebaMotores();
 
 #endif

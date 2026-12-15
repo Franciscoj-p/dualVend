@@ -154,3 +154,11 @@ Boton leerPulsador() {
 bool botonCancelarPresionado() {
   return digitalRead(PIN_BTN_CANCELAR) == LOW;
 }
+
+bool botonSigPresionado() {
+  return digitalRead(PIN_BTN_SIG_500) == LOW;
+}
+
+bool botonOkPresionado() {
+  return digitalRead(PIN_BTN_OK_1000) == LOW;
+}

@@ -23,5 +23,6 @@
 
 void iniciarLiquidos();
 bool dispensarLiquido(const char* codigo, const char* nombreProducto);
+void ejecutarModoPruebaLiquidos();
 
 #endif

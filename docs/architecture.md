@@ -32,7 +32,7 @@ src/
   - Recibe monedas simuladas (`+$500` / `+$1000`) y muestra cambio/devolución.
   - Al completar el cobro devuelve `PAGO_EXITOSO`.
 - **Grupo de Sólidos (`src/solidos.cpp`):**
-  - Dueños de los pines libres `9–13, A3` para motores y sensores de snacks (`"01".."06"`).
+  - Dueños de los pines `9–12` para motores y sensor ultrasónico de snacks (`"01".."06"`, con `"03".."06"` usando los LEDs del `74HC595`).
   - Implementan `iniciarSolidos()` y `dispensarSolido(codigo, nombreProducto)`.
 - **Grupo de Líquidos (`src/liquidos.cpp`):**
   - Dueños de los pines reservados `2, 4, 7` para bebidas calientes (`"07".."09"`).
